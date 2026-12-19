@@ -1,0 +1,8 @@
+node_modules/
+client/dist/
+coverage/
+server/coverage/
+client/coverage/
+playwright-report/
+test-results/
+package-lock.json
