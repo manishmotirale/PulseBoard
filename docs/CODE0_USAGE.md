@@ -29,4 +29,18 @@ This document tracks how the **Code0 VS Code extension** was used as a pair-prog
 
 ---
 
-_(Activities 2–5 will be added as Phases 1–6 are completed and verified.)_
+### Activity 2 (Draft — Phase 1): Express Error-Handling Pipeline, Reusable Zod Middleware & JWT Authentication
+
+- **Development Task:** Build the core Express 4 backend foundation (`app.js` / `server.js` split, Pino structured logger, MongoDB connection lifecycle, reusable Zod `validate()` middleware, central `errorHandler`, `express-rate-limit` middlewares, `User` model, and `register` / `login` / `me` JWT authentication endpoints).
+- **How Code0 Helped:**
+  - Designed the central `errorHandler.js` mapping eight distinct failure modes (`ApiError`, malformed JSON `SyntaxError`, `ZodError`, Mongoose `ValidationError`, `CastError`, MongoDB `E11000` duplicate key, JWT `TokenExpiredError` / `JsonWebTokenError`, and unexpected `500` errors) into one uniform `{ success: false, error: { code, message, details? } }` envelope.
+  - Structured `authService.js` strictly free of Express `req`/`res` objects, adding `select: false` on `User.passwordHash`, a `toJSON` transform that strips `_id`/`__v`/`passwordHash`, and a dummy bcrypt hash comparison during login when an email is absent to mitigate timing-based account enumeration.
+  - Separated `app.js` (middleware + routes only) from `server.js` (`connectDb`, `app.listen`, and `SIGINT`/`SIGTERM` graceful shutdown with a 10s force-exit safeguard) so Supertest can test endpoints in-memory without port conflicts.
+- **What I Independently Verified:**
+  - Exercised every Phase 1 endpoint against a real MongoDB instance (`mongodb-memory-server` + Supertest): confirmed `GET /api/health` (`200`), `POST /api/auth/register` (`201` + verified `passwordHash` is omitted in API JSON but stored as a `$2a$10$...` bcrypt hash in MongoDB), duplicate registration (`409`), invalid payloads (`422` with field-level `details`), malformed JSON (`400`), wrong login credentials (`401`), authenticated `GET /api/auth/me` (`200`), missing/invalid JWT (`401`), unknown routes (`404`), and rate-limit exceeded (`429`).
+  - Checked Pino log redaction rules to confirm `req.headers.authorization` and `password` fields are censored as `[REDACTED]`.
+- **Final Outcome:** A secure, well-layered authentication and HTTP foundation where controllers contain zero business logic and every error produces a predictable REST status code and envelope.
+
+---
+
+_(Activities 3–5 will be added as Phases 2–6 are completed and verified.)_

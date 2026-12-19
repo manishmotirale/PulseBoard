@@ -1,0 +1,70 @@
+const app = require('./app');
+const { env } = require('./config/env');
+const { connectDb, disconnectDb } = require('./config/db');
+const { logger } = require('./utils/logger');
+
+let httpServer = null;
+let isShuttingDown = false;
+
+async function shutdown(signal, exitCode = 0) {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+
+  logger.info({ signal }, 'Graceful shutdown initiated');
+
+  const forceExitTimer = setTimeout(() => {
+    logger.error('Graceful shutdown timed out; forcing process exit');
+    process.exit(1);
+  }, 10000);
+  forceExitTimer.unref();
+
+  try {
+    if (httpServer) {
+      await new Promise((resolve, reject) => {
+        httpServer.close((err) => (err ? reject(err) : resolve()));
+      });
+      logger.info('HTTP server closed');
+    }
+
+    await disconnectDb();
+    clearTimeout(forceExitTimer);
+    process.exit(exitCode);
+  } catch (err) {
+    logger.error({ err }, 'Error during graceful shutdown');
+    clearTimeout(forceExitTimer);
+    process.exit(1);
+  }
+}
+
+process.on('SIGINT', () => shutdown('SIGINT', 0));
+process.on('SIGTERM', () => shutdown('SIGTERM', 0));
+
+process.on('unhandledRejection', (reason) => {
+  logger.error({ err: reason }, 'Unhandled Promise rejection');
+  shutdown('unhandledRejection', 1);
+});
+
+process.on('uncaughtException', (err) => {
+  logger.fatal({ err }, 'Uncaught exception');
+  shutdown('uncaughtException', 1);
+});
+
+async function startServer() {
+  try {
+    await connectDb();
+    httpServer = app.listen(env.port, () => {
+      logger.info(
+        {
+          port: env.port,
+          env: env.nodeEnv,
+        },
+        'PulseBoard API server listening'
+      );
+    });
+  } catch (err) {
+    logger.fatal({ err }, 'Failed to start PulseBoard API server');
+    process.exit(1);
+  }
+}
+
+startServer();
