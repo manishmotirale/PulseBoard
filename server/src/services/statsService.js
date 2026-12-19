@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const User = require('../models/User');
 const Monitor = require('../models/Monitor');
 const Check = require('../models/Check');
 const Incident = require('../models/Incident');
@@ -329,6 +330,159 @@ async function getDashboardSummary(ownerId) {
   };
 }
 
+/**
+ * Extracts a safe public hostname/origin label from a monitor URL without exposing query tokens.
+ *
+ * @param {string} rawUrl
+ * @returns {string}
+ */
+function extractPublicTargetHost(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl);
+    return parsed.host;
+  } catch {
+    return 'service';
+  }
+}
+
+/**
+ * Builds a sanitized, read-only public status page summary for a given user ID.
+ * Never exposes email addresses, auth fields, or query-string parameters in monitored URLs.
+ *
+ * @param {string} userId
+ */
+async function getPublicStatusPage(userId) {
+  const userDoc = await User.findById(userId).select('name createdAt').lean();
+  if (!userDoc) {
+    throw ApiError.notFound('Status page not found');
+  }
+
+  const ownerObjectId = new mongoose.Types.ObjectId(String(userId));
+  const since24h = getRangeStartDate('24h');
+  const since7d = getRangeStartDate('7d');
+
+  const [monitorDocs, checks24hAgg, activeIncidentDocs, recentResolvedDocs] = await Promise.all([
+    Monitor.find({ owner: ownerObjectId }).sort({ createdAt: 1 }),
+    Check.aggregate([
+      {
+        $match: {
+          owner: ownerObjectId,
+          checkedAt: { $gte: since24h },
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          totalChecks: { $sum: 1 },
+          upChecks: {
+            $sum: {
+              $cond: [{ $eq: ['$status', 'up'] }, 1, 0],
+            },
+          },
+          avgResponseTimeMs: { $avg: '$responseTimeMs' },
+        },
+      },
+    ]),
+    Incident.find({
+      owner: ownerObjectId,
+      status: { $in: ['open', 'acknowledged'] },
+    })
+      .sort({ startedAt: -1 })
+      .limit(10)
+      .populate('monitor', 'name status'),
+    Incident.find({
+      owner: ownerObjectId,
+      status: 'resolved',
+      resolvedAt: { $gte: since7d },
+    })
+      .sort({ resolvedAt: -1 })
+      .limit(5)
+      .populate('monitor', 'name status'),
+  ]);
+
+  const uptimeMap = await computeUptimeMapForMonitors(
+    monitorDocs.map((doc) => doc._id),
+    since24h
+  );
+
+  const services = monitorDocs.map((doc) => {
+    const json = doc.toJSON();
+    const mStats = uptimeMap.get(json.id);
+    return {
+      id: json.id,
+      name: json.name,
+      host: extractPublicTargetHost(json.url),
+      status: json.status,
+      intervalMinutes: json.intervalMinutes,
+      lastCheckedAt: json.lastCheckedAt,
+      lastResponseTimeMs: json.lastResponseTimeMs,
+      uptime24h: mStats ? mStats.uptimePercentage : null,
+      tags: json.tags || [],
+    };
+  });
+
+  const activeMonitors = services.filter((s) => s.status !== 'paused');
+  const downCount = activeMonitors.filter((s) => s.status === 'down').length;
+
+  let overallStatus = 'operational';
+  if (services.length === 0) {
+    overallStatus = 'no_monitors';
+  } else if (activeMonitors.length > 0 && downCount >= Math.ceil(activeMonitors.length / 2)) {
+    overallStatus = 'major_outage';
+  } else if (downCount > 0 || activeIncidentDocs.length > 0) {
+    overallStatus = 'partial_outage';
+  }
+
+  const checkRow = checks24hAgg[0] || {
+    totalChecks: 0,
+    upChecks: 0,
+    avgResponseTimeMs: null,
+  };
+
+  const formatPublicIncident = (doc) => {
+    const json = doc.toJSON();
+    return {
+      id: json.id,
+      monitorName:
+        typeof json.monitor === 'object' && json.monitor?.name ? json.monitor.name : 'Service',
+      status: json.status,
+      triggerReason: json.triggerReason,
+      startedAt: json.startedAt,
+      acknowledgedAt: json.acknowledgedAt,
+      resolvedAt: json.resolvedAt,
+    };
+  };
+
+  return {
+    workspace: {
+      id: String(userId),
+      name: userDoc.name,
+    },
+    overallStatus,
+    generatedAt: new Date().toISOString(),
+    counts: {
+      total: services.length,
+      up: services.filter((s) => s.status === 'up').length,
+      down: downCount,
+      paused: services.filter((s) => s.status === 'paused').length,
+    },
+    last24h: {
+      uptimePercentage:
+        checkRow.totalChecks > 0
+          ? Number(((checkRow.upChecks / checkRow.totalChecks) * 100).toFixed(2))
+          : null,
+      avgResponseTimeMs:
+        checkRow.totalChecks > 0 && checkRow.avgResponseTimeMs !== null
+          ? Math.round(checkRow.avgResponseTimeMs)
+          : null,
+      totalChecks: checkRow.totalChecks,
+    },
+    services,
+    activeIncidents: activeIncidentDocs.map(formatPublicIncident),
+    recentIncidents: recentResolvedDocs.map(formatPublicIncident),
+  };
+}
+
 module.exports = {
   getRangeStartDate,
   calculatePercentile,
@@ -337,4 +491,6 @@ module.exports = {
   computeUptimeMapForMonitors,
   getMonitorStats,
   getDashboardSummary,
+  extractPublicTargetHost,
+  getPublicStatusPage,
 };

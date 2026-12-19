@@ -81,6 +81,17 @@ const getStats = asyncHandler(async (req, res) => {
   });
 });
 
+const exportChecks = asyncHandler(async (req, res) => {
+  const { filename, csv } = await monitorService.exportMonitorChecksCsv(
+    req.user.id,
+    req.params.id,
+    req.query
+  );
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  return res.status(HTTP_STATUS.OK).send(csv);
+});
+
 module.exports = {
   listMonitors,
   createMonitor,
@@ -91,5 +102,6 @@ module.exports = {
   resumeMonitor,
   triggerCheck,
   listChecks,
+  exportChecks,
   getStats,
 };

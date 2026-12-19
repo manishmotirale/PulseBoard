@@ -9,6 +9,10 @@ const idParamSchema = z.object({
   id: objectIdSchema,
 });
 
+const userIdParamSchema = z.object({
+  userId: objectIdSchema,
+});
+
 const paginationQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(PAGINATION_DEFAULTS.PAGE),
   limit: z.coerce
@@ -23,5 +27,6 @@ module.exports = {
   objectIdRegex,
   objectIdSchema,
   idParamSchema,
+  userIdParamSchema,
   paginationQuerySchema,
 };

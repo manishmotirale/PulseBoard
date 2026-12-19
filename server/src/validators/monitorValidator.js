@@ -105,10 +105,16 @@ const monitorStatsQuerySchema = z.object({
   range: z.enum(['24h', '7d', '30d']).default('24h'),
 });
 
+const exportChecksQuerySchema = z.object({
+  range: z.enum(['24h', '7d', '30d']).default('24h'),
+  status: z.enum(CHECK_STATUSES).optional(),
+});
+
 module.exports = {
   createMonitorSchema,
   updateMonitorSchema,
   listMonitorsQuerySchema,
   listChecksQuerySchema,
   monitorStatsQuerySchema,
+  exportChecksQuerySchema,
 };

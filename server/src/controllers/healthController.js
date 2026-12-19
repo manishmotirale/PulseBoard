@@ -16,6 +16,7 @@ function getHealth(_req, res) {
       db: {
         state: db.state,
         isConnected: db.isConnected,
+        mode: db.mode,
       },
     },
   });

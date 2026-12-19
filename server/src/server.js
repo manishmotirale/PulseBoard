@@ -1,8 +1,10 @@
 const app = require('./app');
 const { env } = require('./config/env');
-const { connectDb, disconnectDb } = require('./config/db');
+const { connectDb, disconnectDb, isEmbeddedMongoActive } = require('./config/db');
+const User = require('./models/User');
 const Check = require('./models/Check');
 const Incident = require('./models/Incident');
+const { seedDemoData } = require('../scripts/seed');
 const { startScheduler, stopScheduler } = require('./jobs/scheduler');
 const { logger } = require('./utils/logger');
 
@@ -58,6 +60,15 @@ async function startServer() {
   try {
     await connectDb();
     await Promise.all([Check.ensureCheckRetentionIndex(), Incident.createIndexes()]);
+
+    if (!env.isProduction && !env.isTest && isEmbeddedMongoActive()) {
+      const userCount = await User.countDocuments();
+      if (userCount === 0) {
+        const seeded = await seedDemoData();
+        logger.info(seeded, 'Auto-seeded empty embedded local database with demo dataset');
+      }
+    }
+
     startScheduler();
 
     httpServer = app.listen(env.port, () => {

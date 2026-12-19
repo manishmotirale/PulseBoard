@@ -220,5 +220,25 @@ describe('Incidents, Scheduler, Dashboard & Retention (integration)', () => {
     });
     expect(summary.body.data.incidents.activeTotal).toBe(1);
     expect(summary.body.data.activeIncidents[0].monitor.name).toBe('Webhook Dispatch Worker');
+
+    // Public read-only status page for the seeded demo user (no JWT required, no email/query leaked)
+    const demoUserId = login.body.data.user.id;
+    const publicStatus = await request(app).get(`/api/status/${demoUserId}`);
+    expect(publicStatus.status).toBe(200);
+    expect(publicStatus.body.data.workspace).toEqual({
+      id: demoUserId,
+      name: DEMO_USER.name,
+    });
+    expect(publicStatus.body.data.workspace.email).toBeUndefined();
+    expect(publicStatus.body.data.overallStatus).toBe('partial_outage');
+    expect(publicStatus.body.data.services).toHaveLength(6);
+    expect(publicStatus.body.data.services[0].url).toBeUndefined();
+    expect(publicStatus.body.data.activeIncidents).toHaveLength(1);
+
+    const badStatusId = await request(app).get('/api/status/invalid-id');
+    expect(badStatusId.status).toBe(400);
+
+    const missingStatus = await request(app).get('/api/status/507f1f77bcf86cd799439011');
+    expect(missingStatus.status).toBe(404);
   });
 });

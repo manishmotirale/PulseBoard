@@ -33,7 +33,7 @@ export function IncidentDetailPage() {
       <div>
         <Link
           to="/incidents"
-          className="text-xs font-semibold text-indigo-600 hover:text-indigo-500"
+          className="text-xs font-semibold text-indigo-600 hover:text-indigo-500 dark:text-cyan-400"
         >
           &larr; Back to Incidents
         </Link>
@@ -42,17 +42,19 @@ export function IncidentDetailPage() {
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <StatusBadge status={incident.status} />
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
                 {monitor?.name || 'Monitored Service'} Outage
               </h1>
             </div>
-            <p className="mt-1 text-sm text-slate-700">{incident.triggerReason}</p>
+            <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
+              {incident.triggerReason}
+            </p>
             {monitor?.id ? (
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 Target:{' '}
                 <Link
                   to={`/monitors/${monitor.id}`}
-                  className="font-semibold text-indigo-600 hover:text-indigo-500"
+                  className="font-semibold text-indigo-600 hover:text-indigo-500 dark:text-cyan-400"
                 >
                   {monitor.url}
                 </Link>
@@ -66,7 +68,7 @@ export function IncidentDetailPage() {
                 type="button"
                 disabled={acknowledgeMutation.isPending}
                 onClick={() => acknowledgeMutation.mutate(incident.id)}
-                className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+                className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
               >
                 {acknowledgeMutation.isPending ? 'Acknowledging...' : 'Acknowledge'}
               </button>

@@ -2,13 +2,14 @@ import { render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { AuthContext } from '../context/authContextObject';
+import { ThemeProvider } from '../context/ThemeContext';
 
 export function renderWithProviders(
   ui,
   {
     route = '/',
     authValue = {
-      user: { id: 'u1', name: 'Test User', email: 'test@pulseboard.dev' },
+      user: { id: '507f1f77bcf86cd799439011', name: 'Test User', email: 'test@pulseboard.dev' },
       token: 'test-jwt',
       isAuthenticated: true,
       isInitializing: false,
@@ -26,10 +27,20 @@ export function renderWithProviders(
   });
 
   return render(
-    <QueryClientProvider client={queryClient}>
-      <AuthContext.Provider value={authValue}>
-        <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
-      </AuthContext.Provider>
-    </QueryClientProvider>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthContext.Provider value={authValue}>
+          <MemoryRouter
+            initialEntries={[route]}
+            future={{
+              v7_startTransition: true,
+              v7_relativeSplatPath: true,
+            }}
+          >
+            {ui}
+          </MemoryRouter>
+        </AuthContext.Provider>
+      </QueryClientProvider>
+    </ThemeProvider>
   );
 }
