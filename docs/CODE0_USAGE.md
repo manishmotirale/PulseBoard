@@ -73,4 +73,19 @@ This document tracks how the **Code0 VS Code extension** was used as a pair-prog
 
 ---
 
-_(Activity 5 will be added as Phases 4–6 are completed and verified.)_
+### Activity 5 (Draft — Phase 4): React 18 Frontend, Axios 401 Interceptors & Live-Polling Dashboard
+
+- **Development Task:** Build the complete React 18 + Vite + Tailwind CSS SPA inside `client/`, including the Axios API layer with JWT & `401` interceptors, `AuthContext`, `ErrorBoundary`, TanStack Query hooks with 30-second live polling, reusable UI components, and all required pages (Login, Register, Dashboard, Monitors list/form/detail with Recharts, Incidents list/detail with timeline notes, and 404).
+- **How Code0 Helped:**
+  - Wired `client/src/api/client.js` with a request interceptor (attaching `Authorization: Bearer <token>`) and a response interceptor that triggers `clearAuthStorage()` + `notifyUnauthorized()` on `401` responses while **exempting** `/auth/login` and `/auth/register` so bad credentials show inline form errors instead of triggering a logout loop.
+  - Designed `MonitorForm.jsx` with React Hook Form + Zod validation (`zodResolver`), `extractFieldErrors()` mapping backend `422` validation `details` directly onto form inputs, and accessible `aria-invalid` / `aria-describedby` attributes.
+  - Structured TanStack Query hooks (`useMonitors.js`, `useIncidents.js`) with a shared `LIVE_POLL_INTERVAL_MS = 30000` refetch interval and centralized cache invalidation across `['monitors']`, `['dashboard']`, and `['incidents']` on every mutation.
+- **What I Independently Verified:**
+  - Ran `npm run build` (`vite build`) to verify clean production bundling with zero missing imports or CSS/PostCSS errors.
+  - Ran `npm run lint` and `npm run format:check` across both workspaces to verify React Hooks rules, `react-refresh` export hygiene, and `no-console: "error"`.
+  - Reviewed `client/src/routes/ProtectedRoute.jsx`, `client/src/context/AuthContext.jsx`, and `client/src/utils/storage.js` to confirm token persistence, session bootstrap, and `401` logout redirection flow without circular imports.
+- **Final Outcome:** A responsive, accessible, production-built React dashboard connected to every PulseBoard backend endpoint, ready for automated Vitest/RTL/MSW testing in Phase 5.
+
+---
+
+_(Additional activities or refinements will be finalized during Phases 5–7.)_
