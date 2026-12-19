@@ -57,3 +57,19 @@
 - **Fix:** Renamed the context object file to `client/src/context/authContextObject.js` (removing the case collision across both Windows NTFS and Linux) and updated its imports in `AuthContext.jsx`, `useAuth.js`, and `testUtils.jsx`.
 - **How Verified:** Re-ran `npm run lint` (`0` errors, `0` warnings), `npm run test:client` (`18/18`), and `npm run build` (`vite build` succeeded cleanly).
 - **Test Added:** Verified by `npm run build` and `client/src/test/ProtectedRoute.test.jsx` / `LoginPage.test.jsx` / `DashboardPage.test.jsx`.
+
+### BUG-006: Backend Jest integration tests failed on GitHub Actions CI without gitignored `server/.env` (Post-Push CI)
+
+- **Symptom:** `CI / Lint, Test & Build` failed at `Run backend tests with coverage` with `400 SSRF_BLOCKED` (`Expected: 201, Received: 400`) on `monitors.test.js` and `incidents.test.js`, even though all 69 tests passed locally.
+- **Root Cause:** `server/.env` is gitignored and absent in CI runners. Integration test files imported `src/app.js` (which loads and freezes `config/env.js`) _before_ importing `tests/helpers/db.js` (where `ALLOW_PRIVATE_TARGETS='true'` was set), and `env.js` did not default `ALLOW_PRIVATE_TARGETS` to `'true'` for `NODE_ENV=test`.
+- **Fix:** Added Jest `setupFiles: ['<rootDir>/tests/helpers/env.js']` in `server/jest.config.js` so `NODE_ENV='test'` and `ALLOW_PRIVATE_TARGETS='true'` are initialized before any source file loads, and added the `isTest` default in `server/src/config/env.js`.
+- **How Verified:** Temporarily moved `server/.env` aside locally and ran `jest --runInBand` across all 8 suites (`8/8` suites, `69/69` tests passed).
+- **Test Added:** Verified across all `server/tests/**/*.test.js` without `.env` present.
+
+### BUG-007: Docker builds failed on `prepare: husky` and omitted nested `server/node_modules` (Post-Push CI)
+
+- **Symptom:** `E2E Smoke Test & Screenshots` failed in `Start full stack with Docker Compose` because `npm ci --workspace=@pulseboard/server --omit=dev` ran root `"prepare": "husky"` when `husky` was omitted (`husky: not found`). Additionally, workspace hoisting placed `p-limit@3.1.0` inside `server/node_modules` rather than root `node_modules`.
+- **Root Cause:** Docker builds omit devDependencies (`husky`) and exclude `.git/`, yet `npm ci` runs `prepare` unless `--ignore-scripts` is passed. Also `server/Dockerfile` only copied `/app/node_modules` and not `/app/server/node_modules`.
+- **Fix:** Added `--ignore-scripts` to `npm ci` in both `server/Dockerfile` and `client/Dockerfile`, and copied `/app/server/node_modules` in `server/Dockerfile` (using `mkdir -p` so it succeeds even when empty).
+- **How Verified:** Simulated both workspace `npm ci --ignore-scripts` installs and `npm run build --workspace=@pulseboard/client` in an isolated clean directory on `D:` drive (`EXIT_CODE=0`).
+- **Test Added:** Validated via `.github/workflows/ci.yml` (`Docker Build Check`) and `.github/workflows/e2e-screenshots.yml`.

@@ -6,7 +6,9 @@ COPY package.json package-lock.json ./
 COPY server/package.json ./server/package.json
 COPY client/package.json ./client/package.json
 
-RUN npm ci --workspace=@pulseboard/server --omit=dev && npm cache clean --force
+RUN npm ci --workspace=@pulseboard/server --omit=dev --ignore-scripts \
+  && mkdir -p /app/server/node_modules \
+  && npm cache clean --force
 
 # Stage 2: Minimal non-root runtime image
 FROM node:20-alpine AS runtime
@@ -16,6 +18,7 @@ ENV NODE_ENV=production
 ENV PORT=5000
 
 COPY --from=deps --chown=node:node /app/node_modules ./node_modules
+COPY --from=deps --chown=node:node /app/server/node_modules ./server/node_modules
 COPY --chown=node:node package.json ./package.json
 COPY --chown=node:node server/package.json ./server/package.json
 COPY --chown=node:node server/src ./server/src
