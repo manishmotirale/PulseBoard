@@ -59,6 +59,10 @@ Use these concise talking points to explain every design decision confidently wi
 - **BUG-001 (Mongoose 8 recursive `toJSON`):** Populated `incident.monitor` serialized as `"[object Object]"` because `Monitor.toJSON()` ran first and deleted `_id`. Fixed by checking `!(ret.monitor instanceof mongoose.Types.ObjectId)`.
 - **BUG-002 (`ssrfGuard` whitespace edge case):** `normalizeHostname('  [ ::1 ]  ')` left spaces inside the brackets because `.trim()` ran before stripping `[` and `]`. Caught immediately by `ssrfGuard.test.js` and fixed with a second `.trim()`.
 - **BUG-003 (Node 26 vs `jsdom` `localStorage`):** Running Vitest on Node 26 shadowed `jsdom`'s `window.localStorage` with `undefined`. Fixed cleanly with a conditional in-memory `Storage` shim in `client/src/test/setup.js`.
+- **BUG-004 (`node --watch` + proxy on local probes):** `node --watch` watched `node_modules/` and restarted mid-request; scoped to `--watch-path=src` and added `proxy: false` for local/private checks in `checkerService.js`.
+- **BUG-005 (Windows case collision on `authContext.js`):** Extracted context object to `authContextObject.js` to avoid NTFS collision with `AuthContext.jsx`.
+- **BUG-006 (CI missing `.env`):** Added Jest `setupFiles` (`tests/helpers/env.js`) and `isTest` fallback so `ALLOW_PRIVATE_TARGETS=true` loads before `app.js` in CI.
+- **BUG-007 (Docker `husky` & nested `server/node_modules`):** Added `--ignore-scripts` to Docker `npm ci` and copied `/app/server/node_modules` (`p-limit`) into the runtime image.
 
 ### Q: How would you scale PulseBoard for 10,000 users?
 
@@ -72,7 +76,7 @@ Use these concise talking points to explain every design decision confidently wi
 
 ## 3. Quick Numbers to Remember
 
-- **Backend tests:** `8 / 8` suites, `68 / 68` tests, **`95.37%` service statement coverage** (`95.88%` lines).
+- **Backend tests:** `8 / 8` suites, `69 / 69` tests, **`95.41%` service statement coverage** (`95.91%` lines).
 - **Frontend tests:** `5 / 5` suites, `18 / 18` tests (Vitest + RTL + MSW).
 - **Rate limits:** `100 req / 15m` general API, `10 req / 15m` auth endpoints.
 - **Scheduler concurrency:** `p-limit(10)`, `1m` cron tick, `1.5s` jitter tolerance, `isTickRunning` overlap guard.

@@ -32,7 +32,9 @@ Run: `npm run test:client`
 
 ### End-to-End Smoke Test (Playwright)
 
-- Added in **Phase 6** (`npm run test:e2e` and `npm run screenshots`).
+Run: `npm run test:e2e`
+
+- **Smoke Test (`e2e/smoke.spec.js`):** `1 / 1` passed (`login -> create monitor -> check now -> see it on dashboard`) — verified locally against live stack and green in GitHub Actions **`E2E Smoke Test & Screenshots`** (`docker compose up --build -d --wait` + `seed.js`).
 
 ---
 

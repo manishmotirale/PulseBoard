@@ -6,8 +6,6 @@
 
 A full-stack **MERN** (MongoDB, Express.js, React.js, Node.js) uptime monitoring and automated incident-tracking web application built for the **Frigga Cloud Labs — Software Developer Intern** technical assessment.
 
-- **Live Demo (Frontend):** _Add deployed URL after deployment (see [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md))_
-- **Live API Health:** _Add deployed `/api/health` URL after deployment_
 - **Repository:** https://github.com/manishmotirale/frigga-project
 
 ---
@@ -213,19 +211,19 @@ I used the **Code0 VS Code extension** as a structured pair-programmer rather th
 
 - **Phase-by-phase workflow:** Built PulseBoard across 8 small, reviewable phases (Phase 0 -> Phase 7) on feature branches with Conventional Commits.
 - **Strict explainability rule:** Every library required justification in `docs/ARCHITECTURE.md`, and every complex decision (SSRF guards, partial unique indexes, Axios `401` decoupling, Mongoose serialization quirks) was reviewed so I can explain it independently in an interview.
-- **Verification before committing:** After every phase I ran real checks (`mongodb-memory-server`, Supertest, Vitest, MSW, ESLint, Prettier, Vite build) and logged **only real bugs** encountered during development in [`docs/BUGS_FIXED.md`](./docs/BUGS_FIXED.md) (`BUG-001` through `BUG-005`).
+- **Verification before committing:** After every phase I ran real checks (`mongodb-memory-server`, Supertest, Vitest, MSW, ESLint, Prettier, Vite build) and logged **only real bugs** encountered during development in [`docs/BUGS_FIXED.md`](./docs/BUGS_FIXED.md) (`BUG-001` through `BUG-007`).
 
 ---
 
 ## 9. Specific Tasks Where I Used Code0
 
-| #   | Task                                   | How Code0 Helped                                                                                                                          | What I Independently Verified                                                                                      | Outcome                                                         |
-| --- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
-| 1   | **Monorepo & Zod Env Validation**      | Scaffolded npm workspaces, ESLint/Prettier/Husky/commitlint, and explicit `booleanString()` Zod parser (`env.js`).                        | Verified `setup.js`, `lint`, `format:check`, `commitlint`, and negative `parseEnv()` tests (`"false"` -> `false`). | Fail-fast configuration & automated commit quality gates.       |
-| 2   | **Error Pipeline & JWT Auth**          | Built 8-branch central `errorHandler.js`, Zod `validate()` middleware, Pino redaction, `app.js`/`server.js` split, and timing-safe login. | Tested `200/201/400/401/404/409/422/429` responses + DB bcrypt hash persistence.                                   | Uniform API envelopes and clean controller/service separation.  |
-| 3   | **SSRF Guard & Health Checker**        | Built IPv4/IPv6/cloud-metadata/DNS/redirect-hop SSRF checks, error classification, and batched `$group` uptime aggregation.               | Verified blocking of `169.254.169.254`, `[::1]`, private DNS mocks, error labels, and `p95` math.                  | Defense-in-depth probing without N+1 dashboard queries.         |
-| 4   | **Incident State Machine & Scheduler** | Added MongoDB partial unique index, `collMod` TTL sync, fault-isolated Slack/Discord webhook alerts, and `node-cron` + `p-limit`.         | Tested threshold open/auto-resolve, `E11000` race guard, webhook errors, and fixed **BUG-001**.                    | Reliable background automation preventing duplicate incidents.  |
-| 5   | **Automated Testing & Debugging**      | Authored 8 Jest suites (68 tests) and 5 Vitest + RTL + MSW suites (18 tests).                                                             | Achieved `95.37%` coverage on `services/` and `18/18` client tests; fixed **BUG-002** & **BUG-003**.               | Regression-tested backend, DB indexes, security guards, and UI. |
+| #   | Task                                   | How Code0 Helped                                                                                                                          | What I Independently Verified                                                                                                  | Outcome                                                         |
+| --- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| 1   | **Monorepo & Zod Env Validation**      | Scaffolded npm workspaces, ESLint/Prettier/Husky/commitlint, and explicit `booleanString()` Zod parser (`env.js`).                        | Verified `setup.js`, `lint`, `format:check`, `commitlint`, and negative `parseEnv()` tests (`"false"` -> `false`).             | Fail-fast configuration & automated commit quality gates.       |
+| 2   | **Error Pipeline & JWT Auth**          | Built 8-branch central `errorHandler.js`, Zod `validate()` middleware, Pino redaction, `app.js`/`server.js` split, and timing-safe login. | Tested `200/201/400/401/404/409/422/429` responses + DB bcrypt hash persistence.                                               | Uniform API envelopes and clean controller/service separation.  |
+| 3   | **SSRF Guard & Health Checker**        | Built IPv4/IPv6/cloud-metadata/DNS/redirect-hop SSRF checks, error classification, and batched `$group` uptime aggregation.               | Verified blocking of `169.254.169.254`, `[::1]`, private DNS mocks, error labels, and `p95` math.                              | Defense-in-depth probing without N+1 dashboard queries.         |
+| 4   | **Incident State Machine & Scheduler** | Added MongoDB partial unique index, `collMod` TTL sync, fault-isolated Slack/Discord webhook alerts, and `node-cron` + `p-limit`.         | Tested threshold open/auto-resolve, `E11000` race guard, webhook errors, and fixed **BUG-001**.                                | Reliable background automation preventing duplicate incidents.  |
+| 5   | **Automated Testing & Debugging**      | Authored 8 Jest suites (69 tests) and 5 Vitest + RTL + MSW suites (18 tests).                                                             | Achieved `95.41%` coverage on `services/` and `18/18` client tests; fixed **BUG-002**, **BUG-003**, **BUG-006** & **BUG-007**. | Regression-tested backend, DB indexes, security guards, and UI. |
 
 See the full 7-activity engineering log in [docs/CODE0_USAGE.md](./docs/CODE0_USAGE.md).
 
@@ -236,7 +234,7 @@ See the full 7-activity engineering log in [docs/CODE0_USAGE.md](./docs/CODE0_US
 - [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — System design, layering rule, and per-library justification
 - [docs/API.md](./docs/API.md) — Complete REST endpoint matrix, envelopes, and error codes
 - [docs/TESTING.md](./docs/TESTING.md) — Automated coverage report & 18-row manual testing checklist
-- [docs/BUGS_FIXED.md](./docs/BUGS_FIXED.md) — Real bugs found and fixed during development (`BUG-001`–`BUG-003`)
+- [docs/BUGS_FIXED.md](./docs/BUGS_FIXED.md) — Real bugs found and fixed during development (`BUG-001`–`BUG-007`)
 - [docs/KNOWN_LIMITATIONS.md](./docs/KNOWN_LIMITATIONS.md) — Honest limitations & production scaling roadmap
 - [docs/CODE0_USAGE.md](./docs/CODE0_USAGE.md) — Detailed Code0 pair-programming log
 - [docs/VIVA_NOTES.md](./docs/VIVA_NOTES.md) — Interview Q&A preparation guide
