@@ -43,4 +43,19 @@ This document tracks how the **Code0 VS Code extension** was used as a pair-prog
 
 ---
 
-_(Activities 3–5 will be added as Phases 2–6 are completed and verified.)_
+### Activity 3 (Draft — Phase 2): SSRF-Protected Health Checker, Monitors CRUD & Batched Uptime Aggregation
+
+- **Development Task:** Implement `Monitor` and `Check` Mongoose models (with compound and TTL retention indexes), `ssrfGuard`, `checkerService`, `statsService` (uptime %, avg, p95, series), full `/api/monitors` CRUD + actions, and `/api/demo/flaky`.
+- **How Code0 Helped:**
+  - Built `ssrfGuard.js` covering protocol restrictions (`http`/`https` only), bracketed IPv6 host normalization (`[::1]` -> `::1`), IPv4-mapped IPv6 (`::ffff:127.0.0.1`), RFC 1918 private ranges, link-local / cloud instance metadata (`169.254.169.254`), DNS A/AAAA resolution checks, and Axios `beforeRedirect` hop inspection.
+  - Structured `checkerService.js` with `performance.now()` latency timing and deterministic failure classification (`Timeout`, `DNS lookup failed`, `Connection refused`, `Too many redirects`, `TLS certificate error`, and `Wrong status code`).
+  - Used a single MongoDB `$match` + `$group` aggregation in `statsService.computeUptimeMapForMonitors()` so paginated `GET /api/monitors` enriches every row with 24h uptime in 1 query rather than N+1 queries.
+- **What I Independently Verified:**
+  - Tested `ssrfGuard` directly against `ftp://`, `file://`, `localhost`, `127.0.0.1`, `10.0.0.12`, `169.254.169.254`, `[::1]`, `[::ffff:127.0.0.1]`, and mocked private DNS A-records with `ALLOW_PRIVATE_TARGETS=false`, confirming all were blocked while public IPs succeeded.
+  - Verified nearest-rank `p95` and `uptimePercentage` math on a known 20-element dataset (`10..200ms` -> `avg: 105ms`, `p95: 190ms`, `19/20 up -> 95%`).
+  - Verified tenant isolation (User B receives `404`, not `403`, on User A's monitor), regex-special-character search (`?mode=down`), manual `POST /api/monitors/:id/check` against live `/api/demo/flaky`, and cascade deletion of `Check` documents in MongoDB.
+- **Final Outcome:** Complete monitor lifecycle, telemetry collection, and SSRF defense ready for the Phase 3 scheduler and incident state machine.
+
+---
+
+_(Activities 4–5 will be added as Phases 3–6 are completed and verified.)_
