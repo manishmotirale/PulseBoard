@@ -1,5 +1,6 @@
 module.exports = {
   testEnvironment: 'node',
+  setupFiles: ['<rootDir>/tests/helpers/env.js'],
   testMatch: ['**/tests/**/*.test.js'],
   collectCoverageFrom: [
     'src/services/**/*.js',

@@ -6,7 +6,7 @@ COPY package.json package-lock.json ./
 COPY server/package.json ./server/package.json
 COPY client/package.json ./client/package.json
 
-RUN npm ci --workspace=@pulseboard/client
+RUN npm ci --workspace=@pulseboard/client --ignore-scripts
 
 COPY client ./client
 

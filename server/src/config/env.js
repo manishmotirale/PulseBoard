@@ -80,6 +80,7 @@ function parseEnv(rawEnv = process.env) {
       ? {
           MONGODB_URI: rawEnv.MONGODB_URI || 'mongodb://127.0.0.1:27017/pulseboard_test',
           JWT_SECRET: rawEnv.JWT_SECRET || 'test-only-jwt-secret-key-at-least-16-chars',
+          ALLOW_PRIVATE_TARGETS: rawEnv.ALLOW_PRIVATE_TARGETS ?? 'true',
           SCHEDULER_ENABLED: rawEnv.SCHEDULER_ENABLED ?? 'false',
           LOG_LEVEL: rawEnv.LOG_LEVEL || 'silent',
         }
