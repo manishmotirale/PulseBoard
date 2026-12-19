@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Monitor = require('../models/Monitor');
 const Check = require('../models/Check');
+const Incident = require('../models/Incident');
 const ApiError = require('../utils/ApiError');
 
 const RANGE_MS = Object.freeze({
@@ -201,6 +202,133 @@ async function getMonitorStats(ownerId, monitorId, range = '24h') {
   };
 }
 
+/**
+ * Computes the aggregated dashboard overview for an authenticated owner:
+ * - Monitor counts by status (total, up, down, paused, unknown)
+ * - Active incidents count (open + acknowledged) and recent active incidents list
+ * - Overall 24-hour uptime % and average latency across all user checks
+ * - Recent monitors enriched with 24-hour uptime %
+ *
+ * @param {string} ownerId
+ */
+async function getDashboardSummary(ownerId) {
+  const ownerObjectId = new mongoose.Types.ObjectId(String(ownerId));
+  const since24h = getRangeStartDate('24h');
+
+  const [statusGroups, incidentStatusGroups, checks24hAgg, recentMonitorDocs, activeIncidentDocs] =
+    await Promise.all([
+      Monitor.aggregate([
+        { $match: { owner: ownerObjectId } },
+        { $group: { _id: '$status', count: { $sum: 1 } } },
+      ]),
+      Incident.aggregate([
+        {
+          $match: {
+            owner: ownerObjectId,
+            status: { $in: ['open', 'acknowledged'] },
+          },
+        },
+        { $group: { _id: '$status', count: { $sum: 1 } } },
+      ]),
+      Check.aggregate([
+        {
+          $match: {
+            owner: ownerObjectId,
+            checkedAt: { $gte: since24h },
+          },
+        },
+        {
+          $group: {
+            _id: null,
+            totalChecks: { $sum: 1 },
+            upChecks: {
+              $sum: {
+                $cond: [{ $eq: ['$status', 'up'] }, 1, 0],
+              },
+            },
+            avgResponseTimeMs: { $avg: '$responseTimeMs' },
+          },
+        },
+      ]),
+      Monitor.find({ owner: ownerId }).sort({ createdAt: -1 }).limit(20),
+      Incident.find({
+        owner: ownerId,
+        status: { $in: ['open', 'acknowledged'] },
+      })
+        .sort({ startedAt: -1 })
+        .limit(5)
+        .populate('monitor', 'name url status method intervalMinutes'),
+    ]);
+
+  const counts = {
+    total: 0,
+    up: 0,
+    down: 0,
+    paused: 0,
+    unknown: 0,
+  };
+
+  for (const row of statusGroups) {
+    if (Object.prototype.hasOwnProperty.call(counts, row._id)) {
+      counts[row._id] = row.count;
+    }
+    counts.total += row.count;
+  }
+
+  let openIncidents = 0;
+  let acknowledgedIncidents = 0;
+  for (const row of incidentStatusGroups) {
+    if (row._id === 'open') openIncidents = row.count;
+    if (row._id === 'acknowledged') acknowledgedIncidents = row.count;
+  }
+
+  const checkSummaryRow = checks24hAgg[0] || {
+    totalChecks: 0,
+    upChecks: 0,
+    avgResponseTimeMs: null,
+  };
+
+  const overallUptime24h =
+    checkSummaryRow.totalChecks > 0
+      ? Number(((checkSummaryRow.upChecks / checkSummaryRow.totalChecks) * 100).toFixed(2))
+      : null;
+
+  const avgResponseTime24hMs =
+    checkSummaryRow.totalChecks > 0 && checkSummaryRow.avgResponseTimeMs !== null
+      ? Math.round(checkSummaryRow.avgResponseTimeMs)
+      : null;
+
+  const uptimeMap = await computeUptimeMapForMonitors(
+    recentMonitorDocs.map((doc) => doc._id),
+    since24h
+  );
+
+  const monitors = recentMonitorDocs.map((doc) => {
+    const json = doc.toJSON();
+    const mStats = uptimeMap.get(json.id);
+    return {
+      ...json,
+      uptime24h: mStats ? mStats.uptimePercentage : null,
+    };
+  });
+
+  return {
+    counts,
+    incidents: {
+      activeTotal: openIncidents + acknowledgedIncidents,
+      open: openIncidents,
+      acknowledged: acknowledgedIncidents,
+    },
+    last24h: {
+      uptimePercentage: overallUptime24h,
+      totalChecks: checkSummaryRow.totalChecks,
+      avgResponseTimeMs: avgResponseTime24hMs,
+    },
+    monitors,
+    activeIncidents: activeIncidentDocs.map((doc) => doc.toJSON()),
+  };
+}
+
 module.exports = {
   getRangeStartDate,
   calculatePercentile,
@@ -208,4 +336,5 @@ module.exports = {
   downsampleSeries,
   computeUptimeMapForMonitors,
   getMonitorStats,
+  getDashboardSummary,
 };

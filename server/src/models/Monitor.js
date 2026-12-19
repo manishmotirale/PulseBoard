@@ -85,8 +85,12 @@ const monitorSchema = new mongoose.Schema(
     toJSON: {
       transform(_doc, ret) {
         ret.id = ret._id.toString();
-        if (ret.owner && typeof ret.owner === 'object' && ret.owner._id) {
-          ret.owner = ret.owner._id.toString();
+        if (
+          ret.owner &&
+          typeof ret.owner === 'object' &&
+          !(ret.owner instanceof mongoose.Types.ObjectId)
+        ) {
+          ret.owner = (ret.owner.id || ret.owner._id).toString();
         } else if (ret.owner) {
           ret.owner = ret.owner.toString();
         }

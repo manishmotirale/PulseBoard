@@ -71,4 +71,43 @@ checkSchema.index(
 
 const Check = mongoose.model('Check', checkSchema);
 
+/**
+ * Synchronizes the Check collection's TTL retention index when RETENTION_DAYS changes,
+ * avoiding MongoDB IndexOptionsConflict errors on existing deployments.
+ *
+ * @param {number} [retentionDays=env.retentionDays]
+ * @returns {Promise<number>} Active expireAfterSeconds value
+ */
+async function ensureCheckRetentionIndex(retentionDays = env.retentionDays) {
+  const desiredSeconds = retentionDays * SECONDS_PER_DAY;
+
+  try {
+    const indexes = await Check.collection.indexes();
+    const existing = indexes.find((idx) => idx.name === 'checkedAt_ttl_retention');
+
+    if (existing && existing.expireAfterSeconds !== desiredSeconds) {
+      await mongoose.connection.db.command({
+        collMod: Check.collection.collectionName,
+        index: {
+          name: 'checkedAt_ttl_retention',
+          expireAfterSeconds: desiredSeconds,
+        },
+      });
+    } else if (!existing) {
+      await Check.createIndexes();
+    }
+  } catch (err) {
+    // NamespaceNotFound (code 26) occurs before the collection is created; createIndexes handles it
+    if (err?.code === 26 || /ns does not exist/i.test(err?.message || '')) {
+      await Check.createIndexes();
+    } else {
+      throw err;
+    }
+  }
+
+  return desiredSeconds;
+}
+
+Check.ensureCheckRetentionIndex = ensureCheckRetentionIndex;
+
 module.exports = Check;

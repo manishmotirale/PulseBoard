@@ -58,4 +58,19 @@ This document tracks how the **Code0 VS Code extension** was used as a pair-prog
 
 ---
 
-_(Activities 4–5 will be added as Phases 3–6 are completed and verified.)_
+### Activity 4 (Draft — Phase 3): Incident State Machine, Partial Unique Index Race Safety & Background Scheduler
+
+- **Development Task:** Build the `Incident` model and threshold state machine (`incidentService`), fault-isolated Slack/Discord webhook + Pino alerting (`alertService`), `node-cron` + `p-limit` background scheduler (`scheduler.js`), dynamic MongoDB TTL retention sync (`ensureCheckRetentionIndex`), `/api/dashboard/summary`, and `server/scripts/seed.js`.
+- **How Code0 Helped:**
+  - Designed the `Incident` schema with a MongoDB **partial unique index** (`{ monitor: 1 }` where `status: { $in: ['open', 'acknowledged'] }`) plus `E11000` duplicate-key recovery in `incidentService.evaluateCheckOutcome()`, guaranteeing at the database engine level that two concurrent checks can never open two active incidents for the same monitor.
+  - Structured `scheduler.js` with a module-level overlap guard (`isTickRunning`), `p-limit` concurrency bounding, a 1.5s cron-tick jitter tolerance for 1-minute monitors, `Promise.allSettled` per-monitor error isolation, and in-flight tick awaiting during `stopScheduler()` graceful shutdown.
+  - Added `Check.ensureCheckRetentionIndex()` using MongoDB `collMod` so changing `RETENTION_DAYS` in `.env` updates `expireAfterSeconds` dynamically without throwing `IndexOptionsConflict`.
+- **What I Independently Verified:**
+  - Tested the full state machine against `mongodb-memory-server`: confirmed 2 consecutive failures open `0` incidents, failure #3 opens `1` incident, failure #4 updates `failedChecks: 4` without duplicating, a direct concurrent `Incident.create()` on the same monitor is rejected by MongoDB with `E11000`, and the first `up` check auto-resolves the incident.
+  - Verified `sendIncidentAlert()` delivers Slack (`text`) + Discord (`content`) JSON payloads and swallows simulated HTTP `500` webhook failures without throwing.
+  - Ran `seedDemoData()` and verified `GET /api/dashboard/summary` returns exact status counts (`6` total: `4` up, `1` down, `1` paused), `1` active open incident, and ~7 days of historical checks.
+- **Final Outcome:** Complete backend automation loop (scheduled checks -> threshold incident open/resolve -> fault-isolated alerts -> TTL cleanup -> dashboard summary + realistic seed dataset).
+
+---
+
+_(Activity 5 will be added as Phases 4–6 are completed and verified.)_

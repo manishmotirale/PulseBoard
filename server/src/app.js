@@ -8,7 +8,12 @@ const { HTTP_STATUS, ERROR_CODES } = require('./utils/constants');
 const { apiLimiter } = require('./middleware/rateLimiters');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
+const monitorService = require('./services/monitorService');
+const incidentService = require('./services/incidentService');
 const apiRoutes = require('./routes');
+
+// Connect the post-check incident state machine hook for both manual and scheduled checks
+monitorService.registerPostCheckHook((ctx) => incidentService.evaluateCheckOutcome(ctx));
 
 const app = express();
 

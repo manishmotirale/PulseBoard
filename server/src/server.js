@@ -1,6 +1,9 @@
 const app = require('./app');
 const { env } = require('./config/env');
 const { connectDb, disconnectDb } = require('./config/db');
+const Check = require('./models/Check');
+const Incident = require('./models/Incident');
+const { startScheduler, stopScheduler } = require('./jobs/scheduler');
 const { logger } = require('./utils/logger');
 
 let httpServer = null;
@@ -19,6 +22,8 @@ async function shutdown(signal, exitCode = 0) {
   forceExitTimer.unref();
 
   try {
+    await stopScheduler();
+
     if (httpServer) {
       await new Promise((resolve, reject) => {
         httpServer.close((err) => (err ? reject(err) : resolve()));
@@ -52,11 +57,15 @@ process.on('uncaughtException', (err) => {
 async function startServer() {
   try {
     await connectDb();
+    await Promise.all([Check.ensureCheckRetentionIndex(), Incident.createIndexes()]);
+    startScheduler();
+
     httpServer = app.listen(env.port, () => {
       logger.info(
         {
           port: env.port,
           env: env.nodeEnv,
+          schedulerEnabled: env.schedulerEnabled,
         },
         'PulseBoard API server listening'
       );
