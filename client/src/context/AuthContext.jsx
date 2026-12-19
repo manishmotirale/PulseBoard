@@ -1,5 +1,6 @@
-import { createContext, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { AuthContext } from './authContextObject';
 import * as authApi from '../api/authApi';
 import {
   clearAuthStorage,
@@ -9,8 +10,6 @@ import {
   setStoredUser,
   subscribeUnauthorized,
 } from '../utils/storage';
-
-export const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const queryClient = useQueryClient();

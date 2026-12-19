@@ -6,12 +6,12 @@
 
 Run: `npm run test:coverage --workspace=server`
 
-- **Suites:** `8 / 8` passed (`68 / 68` tests)
-- **Overall Coverage (targeted modules):** `91.28%` statements | `94.11%` functions | `91.43%` lines
-- **Services Coverage (`server/src/services/`):** **`95.37%` statements | `97.91%` functions | `95.88%` lines** (exceeds 80% target)
+- **Suites:** `8 / 8` passed (`69 / 69` tests)
+- **Overall Coverage (targeted modules):** `91.32%` statements | `94.11%` functions | `91.48%` lines
+- **Services Coverage (`server/src/services/`):** **`95.41%` statements | `97.91%` functions | `95.91%` lines** (exceeds 80% target)
   - `alertService.js`: `100%` stmts / `100%` lines
   - `authService.js`: `96.66%` stmts / `96.66%` lines
-  - `checkerService.js`: `95.12%` stmts / `95.12%` lines
+  - `checkerService.js`: `95.45%` stmts / `95.45%` lines
   - `incidentService.js`: `87.34%` stmts / `87.34%` lines
   - `monitorService.js`: `98.92%` stmts / `98.92%` lines
   - `statsService.js`: `97.59%` stmts / `100%` lines

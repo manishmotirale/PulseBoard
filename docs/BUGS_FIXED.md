@@ -41,3 +41,19 @@
 - **Fix:** Added a small in-memory `Storage` shim in `client/src/test/setup.js` applied only when `typeof window.localStorage?.clear !== 'function'` (leaving native `jsdom` storage untouched on Node 20 CI runners).
 - **How Verified:** Re-ran `npm run test:client` and confirmed all 5 Vitest test files pass cleanly.
 - **Test Added:** `client/src/test/setup.js` exercised across all 5 frontend test suites (`StatusBadge`, `ProtectedRoute`, `LoginPage`, `MonitorForm`, `DashboardPage`).
+
+### BUG-004: `node --watch` restarted the Express dev server mid-request on Windows when `node_modules` files loaded (Live Run Audit)
+
+- **Symptom:** During a live `npm run dev` test against `POST /api/auth/login`, the client received `ECONNRESET`, and server logs showed `Change detected in 'node_modules/iconv-lite/encodings/dbcs-data.js' — Restarting 'src/server.js'` (plus earlier restarts on `express-rate-limit` and `axios`).
+- **Root Cause:** `server/package.json` ran `node --watch src/server.js` without `--watch-path`, causing Node's file watcher on Windows to monitor imported files inside `node_modules/` and trigger spurious restarts during lazy module loading.
+- **Fix:** Scoped the dev watcher strictly to application source via `node --watch-path=src src/server.js` in `server/package.json` (and removed Node 26 `DEP0190` warning in `scripts/dev.js`). Also updated `checkerService.js` to pass `proxy: false` when probing local/private demo URLs so an active `HTTP_PROXY` environment variable never intercepts `localhost` checks.
+- **How Verified:** Restarted `npm run dev` on `D:` drive and ran live end-to-end requests (`/api/health`, `/api/auth/login`, `/api/dashboard/summary`, `/api/monitors/:id/check`, and `http://localhost:5173/`) with zero restarts and `200 OK` responses.
+- **Test Added:** Live end-to-end verification + `server/tests/unit/checkerService.test.js` (`proxy: false` behavior on local URLs).
+
+### BUG-005: Case-only filename collision between `authContext.js` and `AuthContext.jsx` broke `vite build` on Windows (Live Run Audit)
+
+- **Symptom:** After extracting `AuthContext` into `client/src/context/authContext.js` to clear an ESLint Fast Refresh warning, `npm run build` failed in Rollup with `"AuthProvider" is not exported by "src/context/authContext.js", imported by "src/App.jsx"`.
+- **Root Cause:** On Windows case-insensitive NTFS, `import { AuthProvider } from './context/AuthContext'` resolved to `authContext.js` (`.js` checked before `.jsx`) instead of `AuthContext.jsx`.
+- **Fix:** Renamed the context object file to `client/src/context/authContextObject.js` (removing the case collision across both Windows NTFS and Linux) and updated its imports in `AuthContext.jsx`, `useAuth.js`, and `testUtils.jsx`.
+- **How Verified:** Re-ran `npm run lint` (`0` errors, `0` warnings), `npm run test:client` (`18/18`), and `npm run build` (`vite build` succeeded cleanly).
+- **Test Added:** Verified by `npm run build` and `client/src/test/ProtectedRoute.test.jsx` / `LoginPage.test.jsx` / `DashboardPage.test.jsx`.
