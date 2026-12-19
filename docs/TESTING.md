@@ -6,15 +6,15 @@
 
 Run: `npm run test:coverage --workspace=server`
 
-- **Suites:** `8 / 8` passed (`69 / 69` tests)
-- **Overall Coverage (targeted modules):** `91.32%` statements | `94.11%` functions | `91.48%` lines
-- **Services Coverage (`server/src/services/`):** **`95.41%` statements | `97.91%` functions | `95.91%` lines** (exceeds 80% target)
+- **Suites:** `8 / 8` passed (`70 / 70` tests)
+- **Overall Coverage (targeted modules):** `91.61%` statements | `95.00%` functions | `91.73%` lines
+- **Services Coverage (`server/src/services/`):** **`95.28%` statements | `98.33%` functions | `95.69%` lines** (exceeds 80% target)
   - `alertService.js`: `100%` stmts / `100%` lines
   - `authService.js`: `96.66%` stmts / `96.66%` lines
   - `checkerService.js`: `95.45%` stmts / `95.45%` lines
   - `incidentService.js`: `87.34%` stmts / `87.34%` lines
-  - `monitorService.js`: `98.92%` stmts / `98.92%` lines
-  - `statsService.js`: `97.59%` stmts / `100%` lines
+  - `monitorService.js`: `98.19%` stmts / `98.19%` lines
+  - `statsService.js`: `96.63%` stmts / `98.19%` lines
   - `ssrfGuard.js`: `94.00%` stmts / `94.18%` lines
   - `errorHandler.js`: `100%` stmts / `100%` lines
 
@@ -22,13 +22,14 @@ Run: `npm run test:coverage --workspace=server`
 
 Run: `npm run test:client`
 
-- **Suites:** `5 / 5` passed (`18 / 18` tests)
+- **Suites:** `6 / 6` passed (`20 / 20` tests)
 
 - `src/test/StatusBadge.test.jsx` — all 7 status variants (`up`, `down`, `paused`, `unknown`, `open`, `acknowledged`, `resolved`)
 - `src/test/ProtectedRoute.test.jsx` — redirects unauthenticated users to `/login`; renders protected outlet when authenticated
 - `src/test/LoginPage.test.jsx` — inline validation errors + server `401` alert display
 - `src/test/MonitorForm.test.jsx` — URL protocol validation, tag normalization, numeric coercion, backend `422` field error mapping
 - `src/test/DashboardPage.test.jsx` — MSW mocked loading, empty, `500` error, and populated states
+- `src/test/SidebarAndStatus.test.jsx` — custom `BrandLogo`, collapsible telemetry `Sidebar`, live `/api/health` badge, Dark Mode toggle, and unauthenticated `PublicStatusPage`
 
 ### End-to-End Smoke Test (Playwright)
 
@@ -60,5 +61,8 @@ Run: `npm run test:e2e`
 | 14  | Delete monitor (cascade)                  | Click **Delete** on monitor detail, confirm modal                       | Monitor disappears; its checks and incidents are deleted from DB                 | _Pending user check_ | _Pending_ |
 | 15  | Tenant isolation                          | Register a 2nd user; try opening user 1's monitor ID in browser         | Shows error state (`404 Not Found`), zero data leaked                            | _Pending user check_ | _Pending_ |
 | 16  | SSRF guard in production mode             | Set `ALLOW_PRIVATE_TARGETS=false`, try adding `http://127.0.0.1:5000`   | API rejects with `400 SSRF_BLOCKED` and form shows error                         | _Pending user check_ | _Pending_ |
-| 17  | Mobile responsive nav                     | Resize browser to `< 768px` and open hamburger menu                     | Links and Log out button render cleanly with no horizontal overflow              | _Pending user check_ | _Pending_ |
+| 17  | Mobile responsive sidebar drawer          | Resize browser to `< 768px` and click mobile sidebar drawer button      | Slide-over sidebar links, theme switch, and Log out render cleanly               | _Pending user check_ | _Pending_ |
 | 18  | 404 page                                  | Navigate to `/nonexistent-route` while logged in                        | Renders 404 page with **Back to Dashboard** link                                 | _Pending user check_ | _Pending_ |
+| 19  | Light / Dark mode switcher                | Click **Dark mode / Light mode** in sidebar or auth header              | Theme switches immediately and persists across page reloads                      | _Pending user check_ | _Pending_ |
+| 20  | Export historical checks CSV              | Open monitor detail and click **Export CSV (24h)**                      | Browser downloads `<monitor>-checks-24h.csv` with valid RFC 4180 columns         | _Pending user check_ | _Pending_ |
+| 21  | Public read-only status page              | Open `/status/<userId>` in an incognito window (logged out)             | Displays live workspace status banner, 24h metrics, services, and incidents      | _Pending user check_ | _Pending_ |

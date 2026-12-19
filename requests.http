@@ -1,9 +1,10 @@
 ### ============================================================================
-### PulseBoard REST API — VS Code REST Client Collection (covers every endpoint)
+### PulseBoard REST API — VS Code REST Client Collection (23 endpoints / 26 requests)
 ### ============================================================================
 
 @baseUrl = http://localhost:5000/api
 @token = REPLACE_WITH_JWT_FROM_LOGIN
+@userId = REPLACE_WITH_USER_ID
 @monitorId = REPLACE_WITH_MONITOR_ID
 @incidentId = REPLACE_WITH_INCIDENT_ID
 
@@ -150,4 +151,13 @@ Content-Type: application/json
 ### 24. Manually Resolve Incident
 PATCH {{baseUrl}}/incidents/{{incidentId}}/resolve
 Authorization: Bearer {{token}}
+Accept: application/json
+
+### 25. Export Monitor Historical Checks as CSV (24h | 7d | 30d)
+GET {{baseUrl}}/monitors/{{monitorId}}/checks/export?range=24h
+Authorization: Bearer {{token}}
+Accept: text/csv
+
+### 26. Public Read-Only Status Page Summary (Public — No Bearer JWT Required)
+GET {{baseUrl}}/status/{{userId}}
 Accept: application/json

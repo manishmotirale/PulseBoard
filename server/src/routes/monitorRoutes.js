@@ -9,6 +9,7 @@ const {
   listMonitorsQuerySchema,
   listChecksQuerySchema,
   monitorStatsQuerySchema,
+  exportChecksQuerySchema,
 } = require('../validators/monitorValidator');
 
 const router = express.Router();
@@ -33,6 +34,12 @@ router
 router.post('/:id/pause', validate({ params: idParamSchema }), monitorController.pauseMonitor);
 router.post('/:id/resume', validate({ params: idParamSchema }), monitorController.resumeMonitor);
 router.post('/:id/check', validate({ params: idParamSchema }), monitorController.triggerCheck);
+
+router.get(
+  '/:id/checks/export',
+  validate({ params: idParamSchema, query: exportChecksQuerySchema }),
+  monitorController.exportChecks
+);
 
 router.get(
   '/:id/checks',

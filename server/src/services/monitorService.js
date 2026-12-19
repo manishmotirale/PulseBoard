@@ -340,9 +340,94 @@ async function listMonitorChecks(ownerId, monitorId, { page, limit, status, rang
   };
 }
 
+/**
+ * Escapes a single CSV field according to RFC 4180 and prefixes spreadsheet formula
+ * triggers (=, +, -, @) with a single quote to prevent CSV injection.
+ *
+ * @param {unknown} rawValue
+ * @returns {string}
+ */
+function escapeCsvCell(rawValue) {
+  if (rawValue === null || rawValue === undefined) {
+    return '';
+  }
+
+  let str = String(rawValue);
+  if (typeof rawValue === 'string' && /^[=+\-@]/.test(str)) {
+    str = `'${str}`;
+  }
+
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+
+  return str;
+}
+
+/**
+ * Exports historical checks for an owned monitor as an RFC 4180 CSV document.
+ *
+ * @param {string} ownerId
+ * @param {string} monitorId
+ * @param {{ range?: '24h'|'7d'|'30d', status?: 'up'|'down' }} [query]
+ * @returns {Promise<{ filename: string, csv: string, count: number }>}
+ */
+async function exportMonitorChecksCsv(ownerId, monitorId, { range = '24h', status } = {}) {
+  const monitor = await findOwnedMonitorOrThrow(ownerId, monitorId);
+
+  const filter = {
+    monitor: monitor._id,
+    checkedAt: { $gte: statsService.getRangeStartDate(range) },
+  };
+  if (status) {
+    filter.status = status;
+  }
+
+  const checkDocs = await Check.find(filter).sort({ checkedAt: -1 }).limit(5000).lean();
+
+  const header = [
+    'checkedAt',
+    'monitorName',
+    'url',
+    'method',
+    'status',
+    'statusCode',
+    'responseTimeMs',
+    'error',
+  ].join(',');
+
+  const rows = checkDocs.map((check) =>
+    [
+      check.checkedAt instanceof Date ? check.checkedAt.toISOString() : check.checkedAt,
+      monitor.name,
+      monitor.url,
+      monitor.method,
+      check.status,
+      check.statusCode ?? '',
+      check.responseTimeMs,
+      check.error ?? '',
+    ]
+      .map(escapeCsvCell)
+      .join(',')
+  );
+
+  const safeSlug =
+    monitor.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'monitor';
+
+  return {
+    filename: `${safeSlug}-checks-${range}.csv`,
+    csv: [header, ...rows].join('\r\n'),
+    count: checkDocs.length,
+  };
+}
+
 module.exports = {
   registerPostCheckHook,
   escapeRegex,
+  escapeCsvCell,
   findOwnedMonitorOrThrow,
   createMonitor,
   listMonitors,
@@ -354,4 +439,5 @@ module.exports = {
   executeMonitorCheck,
   triggerManualCheck,
   listMonitorChecks,
+  exportMonitorChecksCsv,
 };

@@ -1,4 +1,5 @@
 import { Component } from 'react';
+import { BrandLogo } from './BrandLogo';
 
 export class ErrorBoundary extends Component {
   constructor(props) {
@@ -21,10 +22,15 @@ export class ErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-            <h1 className="text-xl font-bold text-slate-900">Something went wrong</h1>
-            <p className="mt-2 text-sm text-slate-600">{this.state.message}</p>
+        <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6 dark:bg-slate-950">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="mb-4 flex justify-center">
+              <BrandLogo size="md" showWordmark={false} />
+            </div>
+            <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+              Something went wrong
+            </h1>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{this.state.message}</p>
             <button
               type="button"
               onClick={this.handleReset}

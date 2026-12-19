@@ -57,3 +57,30 @@ export async function getMonitorStats(id, range = '24h') {
   });
   return data.data.stats;
 }
+
+export async function exportMonitorChecksCsv(id, params = {}) {
+  const response = await apiClient.get(`/monitors/${id}/checks/export`, {
+    params,
+    responseType: 'blob',
+  });
+
+  const disposition = response.headers?.['content-disposition'] || '';
+  const filenameMatch = disposition.match(/filename="?([^";]+)"?/i);
+  const rangeLabel = params.range || '24h';
+  const filename = filenameMatch ? filenameMatch[1] : `monitor-checks-${rangeLabel}.csv`;
+
+  const blob =
+    response.data instanceof Blob
+      ? response.data
+      : new Blob([response.data], { type: 'text/csv;charset=utf-8;' });
+  const objectUrl = window.URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = objectUrl;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.URL.revokeObjectURL(objectUrl);
+
+  return { filename };
+}

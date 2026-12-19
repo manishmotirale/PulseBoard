@@ -3,7 +3,9 @@ const {
   calculatePercentile,
   calculateSummaryStats,
   downsampleSeries,
+  extractPublicTargetHost,
 } = require('../../src/services/statsService');
+const { escapeCsvCell } = require('../../src/services/monitorService');
 
 describe('statsService pure calculations', () => {
   it('computes range start dates for 24h, 7d, and 30d', () => {
@@ -52,5 +54,17 @@ describe('statsService pure calculations', () => {
     expect(sampled.length).toBeLessThan(points.length);
     expect(sampled.some((p) => p.status === 'down')).toBe(true);
     expect(sampled[sampled.length - 1]).toBe(points[points.length - 1]);
+  });
+
+  it('extracts public target hostnames safely and escapes CSV formula/quote cells', () => {
+    expect(extractPublicTargetHost('https://api.example.com:8443/v1/health?token=secret')).toBe(
+      'api.example.com:8443'
+    );
+    expect(extractPublicTargetHost('not-a-valid-url')).toBe('service');
+
+    expect(escapeCsvCell('=CMD()')).toBe("'=CMD()");
+    expect(escapeCsvCell('Hello, "World"')).toBe('"Hello, ""World"""');
+    expect(escapeCsvCell(null)).toBe('');
+    expect(escapeCsvCell(200)).toBe('200');
   });
 });

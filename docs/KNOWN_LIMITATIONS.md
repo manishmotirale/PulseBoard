@@ -25,8 +25,11 @@ PulseBoard is intentionally scoped for clarity, maintainability, and a timed int
    - _Limitation:_ Free-tier MongoDB Atlas clusters (`M0`, 512 MB) limit raw `Check` history volume; the TTL retention index (`RETENTION_DAYS`, default `30`) mitigates storage growth, though MongoDB's TTL background thread runs roughly every 60 seconds rather than instantaneously. Additionally, while `ssrfGuard.js` resolves DNS and checks every redirect hop, a sophisticated TOCTOU DNS-rebinding attack between DNS check and socket connect would require pinning the resolved IP inside a custom Node `http.Agent` `lookup` hook.
 
 7. **Frontend bundle size**
-   - _Limitation:_ `vite build` currently emits a single JS chunk (~843 kB minified / ~245 kB gzipped) because Recharts is statically imported into the main bundle.
+   - _Limitation:_ `vite build` currently emits a single JS chunk (~877 kB minified / ~253 kB gzipped) because Recharts is statically imported into the main bundle.
    - _Mitigation in production:_ Split `MonitorDetailPage` (and Recharts) with `React.lazy()` and `Suspense` or Rollup `manualChunks`.
 
 8. **Rate limiting uses in-memory store**
    - _Limitation:_ `express-rate-limit` keeps counters in process memory, which resets on restart and isn't shared across multiple server replicas. Production multi-replica deployments should use a Redis store.
+
+9. **Embedded local dev MongoDB fallback is strictly for single-developer local convenience**
+   - _Limitation:_ When `NODE_ENV=development` and `127.0.0.1:27017` is unreachable, PulseBoard boots an embedded WiredTiger MongoDB instance stored in `.data/mongodb` so local evaluation works without Docker installed. Production deployments strictly disable this fallback and require a dedicated MongoDB replica set or MongoDB Atlas cluster.

@@ -244,6 +244,18 @@ describe('Monitors API (integration)', () => {
     expect(statsRes.status).toBe(200);
     expect(statsRes.body.data.stats.summary.uptimePercentage).toBe(100);
 
+    // CSV export of historical checks
+    const csvRes = await request(app)
+      .get(`/api/monitors/${m1Id}/checks/export?range=24h`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(csvRes.status).toBe(200);
+    expect(csvRes.headers['content-type']).toMatch(/text\/csv/);
+    expect(csvRes.headers['content-disposition']).toContain('alpha-api-checks-24h.csv');
+    expect(csvRes.text).toContain(
+      'checkedAt,monitorName,url,method,status,statusCode,responseTimeMs,error'
+    );
+    expect(csvRes.text).toContain('Alpha API');
+
     // Seed an incident on m2 and verify cascade delete removes both Checks and Incidents
     await Incident.create({
       monitor: m2Id,

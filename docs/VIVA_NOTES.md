@@ -63,6 +63,7 @@ Use these concise talking points to explain every design decision confidently wi
 - **BUG-005 (Windows case collision on `authContext.js`):** Extracted context object to `authContextObject.js` to avoid NTFS collision with `AuthContext.jsx`.
 - **BUG-006 (CI missing `.env`):** Added Jest `setupFiles` (`tests/helpers/env.js`) and `isTest` fallback so `ALLOW_PRIVATE_TARGETS=true` loads before `app.js` in CI.
 - **BUG-007 (Docker `husky` & nested `server/node_modules`):** Added `--ignore-scripts` to Docker `npm ci` and copied `/app/server/node_modules` (`p-limit`) into the runtime image.
+- **BUG-008 (Local dev MongoDB fallback, WiredTiger `fsync`, & SVG `useId()`):** Added an embedded persistent WiredTiger fallback in `.data/mongodb` (dev-only) with `{ fsync: 1 }` before shutdown so seeded incidents survive `mongod` exit on Windows, and switched `BrandLogo.jsx` to React `useId()` so responsive headers never collide on SVG gradient IDs.
 
 ### Q: How would you scale PulseBoard for 10,000 users?
 
@@ -76,8 +77,8 @@ Use these concise talking points to explain every design decision confidently wi
 
 ## 3. Quick Numbers to Remember
 
-- **Backend tests:** `8 / 8` suites, `69 / 69` tests, **`95.41%` service statement coverage** (`95.91%` lines).
-- **Frontend tests:** `5 / 5` suites, `18 / 18` tests (Vitest + RTL + MSW).
+- **Backend tests:** `8 / 8` suites, `70 / 70` tests, **`95.28%` service statement coverage** (`95.69%` lines).
+- **Frontend tests:** `6 / 6` suites, `20 / 20` tests (Vitest + RTL + MSW).
 - **Rate limits:** `100 req / 15m` general API, `10 req / 15m` auth endpoints.
 - **Scheduler concurrency:** `p-limit(10)`, `1m` cron tick, `1.5s` jitter tolerance, `isTickRunning` overlap guard.
 - **Live dashboard polling:** `30s` (`LIVE_POLL_INTERVAL_MS = 30000`).

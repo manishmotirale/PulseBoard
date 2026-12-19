@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { createAppQueryClient } from './utils/queryClient';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { ProtectedRoute } from './routes/ProtectedRoute';
@@ -14,6 +15,7 @@ import { MonitorFormPage } from './pages/MonitorFormPage';
 import { MonitorDetailPage } from './pages/MonitorDetailPage';
 import { IncidentsListPage } from './pages/IncidentsListPage';
 import { IncidentDetailPage } from './pages/IncidentDetailPage';
+import { PublicStatusPage } from './pages/PublicStatusPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 const defaultQueryClient = createAppQueryClient();
@@ -23,6 +25,7 @@ function AppRoutes() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/status/:userId" element={<PublicStatusPage />} />
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
@@ -43,22 +46,29 @@ function AppRoutes() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <QueryClientProvider client={defaultQueryClient}>
-        <AuthProvider>
-          <BrowserRouter>
-            <AppRoutes />
-          </BrowserRouter>
-          <Toaster
-            position="bottom-right"
-            toastOptions={{
-              duration: 3500,
-              style: {
-                fontSize: '0.875rem',
-              },
-            }}
-          />
-        </AuthProvider>
-      </QueryClientProvider>
+      <ThemeProvider>
+        <QueryClientProvider client={defaultQueryClient}>
+          <AuthProvider>
+            <BrowserRouter
+              future={{
+                v7_startTransition: true,
+                v7_relativeSplatPath: true,
+              }}
+            >
+              <AppRoutes />
+            </BrowserRouter>
+            <Toaster
+              position="bottom-right"
+              toastOptions={{
+                duration: 3500,
+                style: {
+                  fontSize: '0.875rem',
+                },
+              }}
+            />
+          </AuthProvider>
+        </QueryClientProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }
