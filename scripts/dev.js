@@ -4,7 +4,8 @@ const path = require('node:path');
 const rootDir = path.resolve(__dirname, '..');
 
 function startWorkspace(label, workspace) {
-  const child = spawn('npm', ['run', 'dev', `--workspace=${workspace}`], {
+  const command = `npm run dev --workspace=${workspace}`;
+  const child = spawn(command, {
     cwd: rootDir,
     shell: true,
     stdio: ['ignore', 'pipe', 'pipe'],

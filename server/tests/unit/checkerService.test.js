@@ -95,4 +95,15 @@ describe('checkerService', () => {
     expect(outcome.status).toBe('down');
     expect(outcome.error).toMatch(/Blocked by SSRF guard/);
   });
+
+  it('passes proxy: false for local/private targets when ALLOW_PRIVATE_TARGETS=true', async () => {
+    const request = jest.fn().mockResolvedValue({ status: 200 });
+    const outcome = await performCheck(
+      { ...baseMonitor, url: 'http://localhost:5000/api/demo/flaky?mode=up' },
+      { allowPrivateTargets: true, httpClient: { request } }
+    );
+
+    expect(outcome.status).toBe('up');
+    expect(request).toHaveBeenCalledWith(expect.objectContaining({ proxy: false }));
+  });
 });

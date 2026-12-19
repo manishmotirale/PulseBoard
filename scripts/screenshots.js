@@ -27,7 +27,10 @@ async function captureScreenshots() {
     await page.getByLabel(/password/i).fill(DEMO_PASSWORD);
     await page.getByRole('button', { name: /^sign in$/i }).click();
     await page.waitForSelector('text=System Overview', { timeout: 15000 });
+    await page.waitForSelector('text=Monitored Endpoints', { timeout: 15000 });
     await page.waitForLoadState('networkidle');
+    // Wait briefly for initial login toast to clear so header & dashboard are unobstructed
+    await page.waitForTimeout(3800);
 
     // 2. Dashboard page
     await page.screenshot({ path: path.join(OUTPUT_DIR, 'dashboard.png'), fullPage: true });
@@ -44,7 +47,9 @@ async function captureScreenshots() {
         .click();
     }
     await page.waitForSelector('text=Response Time', { timeout: 15000 });
-    await page.waitForTimeout(700); // allow Recharts SVG responsive layout to settle
+    await page.waitForSelector('text=Recent Checks', { timeout: 15000 });
+    await page.waitForSelector('.recharts-responsive-container', { timeout: 15000 });
+    await page.waitForTimeout(700); // allow Recharts SVG layout to settle
     await page.screenshot({ path: path.join(OUTPUT_DIR, 'monitor-detail.png'), fullPage: true });
     process.stdout.write('[screenshots] Saved docs/screenshots/monitor-detail.png\n');
 
@@ -54,7 +59,9 @@ async function captureScreenshots() {
       .first()
       .click();
     await page.waitForSelector('text=Track outages', { timeout: 15000 });
+    await page.waitForSelector('text=Trigger Reason', { timeout: 15000 });
     await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(OUTPUT_DIR, 'incidents.png'), fullPage: true });
     process.stdout.write('[screenshots] Saved docs/screenshots/incidents.png\n');
   } finally {

@@ -1,9 +1,16 @@
+const net = require('node:net');
 const axios = require('axios');
 const { performance } = require('node:perf_hooks');
 const { env } = require('../config/env');
 const ApiError = require('../utils/ApiError');
 const { MONITOR_LIMITS } = require('../utils/constants');
-const { assertSafeTargetUrl, validateTargetUrlSync } = require('../utils/ssrfGuard');
+const {
+  assertSafeTargetUrl,
+  isPrivateOrReservedIp,
+  isRestrictedHostname,
+  normalizeHostname,
+  validateTargetUrlSync,
+} = require('../utils/ssrfGuard');
 
 /**
  * Translates an Axios/Node network failure into a clear human-readable reason:
@@ -94,11 +101,17 @@ async function performCheck(
       ...(lookupFn ? { lookupFn } : {}),
     });
 
+    const parsedHost = normalizeHostname(new URL(safeUrl).hostname);
+    const isLocalOrPrivate =
+      isRestrictedHostname(parsedHost) ||
+      (net.isIP(parsedHost) > 0 && isPrivateOrReservedIp(parsedHost));
+
     const response = await httpClient.request({
       url: safeUrl,
       method,
       timeout: timeoutMs,
       maxRedirects: MONITOR_LIMITS.MAX_REDIRECTS,
+      ...(isLocalOrPrivate ? { proxy: false } : {}),
       validateStatus: () => true,
       headers: {
         'User-Agent': 'PulseBoard-UptimeChecker/1.0',

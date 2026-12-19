@@ -5,7 +5,7 @@
   "description": "PulseBoard Express + Mongoose REST API and background health-check scheduler",
   "main": "src/server.js",
   "scripts": {
-    "dev": "node --watch src/server.js",
+    "dev": "node --watch-path=src src/server.js",
     "start": "node src/server.js",
     "seed": "node scripts/seed.js",
     "test": "jest --runInBand --passWithNoTests",
