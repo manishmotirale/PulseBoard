@@ -30,6 +30,3 @@ PulseBoard is intentionally scoped for clarity, maintainability, and a timed int
 
 8. **Rate limiting uses in-memory store**
    - _Limitation:_ `express-rate-limit` keeps counters in process memory, which resets on restart and isn't shared across multiple server replicas. Production multi-replica deployments should use a Redis store.
-
-9. **Local environment Docker pull & manual verification status**
-   - _Limitation:_ During Phase 6 in this local development session, `docker compose config -q` passed and Docker Engine `29.10.2` was detected, but pulling the `mongo:7` base image from Docker Hub stalled on the local network. Full live Compose healthcheck verification and Playwright screenshots should be confirmed on a machine with unobstructed Docker Hub access (or via the included GitHub Actions `e2e-screenshots.yml` workflow).
