@@ -103,4 +103,19 @@ This document tracks how the **Code0 VS Code extension** was used as a pair-prog
 
 ---
 
-_(Final documentation polish will be completed in Phase 7.)_
+### Activity 7 (Draft — Phase 6): Multi-Stage Non-Root Docker Compose, GitHub Actions CI & Playwright E2E
+
+- **Development Task:** Containerize the full MERN stack (`mongo` + `server` + `client` behind Nginx), add GitHub Actions workflows (`ci.yml` and `e2e-screenshots.yml`), configure Dependabot + PR template, and implement the Playwright E2E smoke test and automated screenshot script.
+- **How Code0 Helped:**
+  - Wrote multi-stage Dockerfiles running strictly as non-root users (`USER node` for `server/Dockerfile`, `nginxinc/nginx-unprivileged` UID `101` for `client/Dockerfile`) with container `HEALTHCHECK` probes and `depends_on: condition: service_healthy`.
+  - Configured `client/nginx.conf` to reverse-proxy `/api/` to `http://server:5000/api/` so the browser communicates over a single origin (`http://localhost:8080`) with zero CORS misconfiguration inside Docker, plus SPA `try_files` fallback and immutable caching for fingerprinted `/assets/`.
+  - Authored `ci.yml` (Node 20 cache, lint, format check, backend coverage artifact, frontend tests, Vite build, and Docker image build check) and `e2e-screenshots.yml` (Compose stack startup, seeding, Playwright smoke test, screenshot artifacts, and guaranteed teardown with `if: always()`).
+- **What I Independently Verified:**
+  - Validated `docker-compose.yml` syntax via `docker compose config -q`.
+  - Ran `npm run format:check` and `npm run lint` across all new workflow, Docker-helper, and Playwright files.
+  - Checked Docker daemon availability and Playwright configuration locally.
+- **Final Outcome:** Reproducible one-command container orchestration and automated CI/E2E quality gates ready for GitHub submission and Final Audit.
+
+---
+
+_(Final README and documentation polish will be completed in Phase 7.)_

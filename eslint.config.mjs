@@ -17,7 +17,7 @@ export default [
   },
   js.configs.recommended,
   {
-    files: ['scripts/**/*.js', '*.cjs'],
+    files: ['scripts/**/*.js', 'e2e/**/*.js', 'playwright.config.js', '*.cjs'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'commonjs',
