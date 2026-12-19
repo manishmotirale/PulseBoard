@@ -88,4 +88,19 @@ This document tracks how the **Code0 VS Code extension** was used as a pair-prog
 
 ---
 
-_(Additional activities or refinements will be finalized during Phases 5–7.)_
+### Activity 6 (Draft — Phase 5): Automated Test Suites (Jest + Supertest + Vitest + MSW) & Real Bug Fixes
+
+- **Development Task:** Build the automated backend unit/integration suite (`server/tests/`) with code coverage reporting, the frontend component test suite (`client/src/test/`) with MSW network interception, and the manual testing matrix (`docs/TESTING.md`).
+- **How Code0 Helped:**
+  - Wrote 8 Jest test suites (68 tests) covering `ssrfGuard`, `checkerService`, `statsService`, `alertService`, `errorHandler`, `auth` API, `monitors` CRUD/isolation/cascade delete, and the `incidents` state machine / partial unique index race safety / scheduler / TTL sync.
+  - Wrote 5 Vitest + React Testing Library + MSW suites (18 tests) covering `StatusBadge`, `ProtectedRoute`, `LoginPage`, `MonitorForm`, and `DashboardPage` loading/empty/error/data states with `onUnhandledRequest: 'error'`.
+  - Diagnosed and fixed two real defects uncovered immediately by the test run: **BUG-002** (`normalizeHostname()` leaving spaces inside bracketed IPv6 hostnames) and **BUG-003** (Node 26 experimental `localStorage` getter shadowing `jsdom`'s storage in Vitest).
+- **What I Independently Verified:**
+  - Ran `npm run test:coverage --workspace=server`: verified `8 / 8` suites (`68 / 68` tests) pass with **`95.37%` statement coverage on `services/`** (`91.28%` overall targeted modules).
+  - Ran `npm run test:client`: verified `5 / 5` suites (`18 / 18` tests) pass cleanly.
+  - Recorded only real defects encountered during execution in `docs/BUGS_FIXED.md` (`BUG-001` through `BUG-003`) and left `Actual` / `Pass/Fail` blank in `docs/TESTING.md` pending manual verification.
+- **Final Outcome:** High-confidence automated test coverage across backend APIs, database constraints, security guards, and React UI states.
+
+---
+
+_(Final documentation polish will be completed in Phase 7.)_

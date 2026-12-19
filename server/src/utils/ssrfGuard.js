@@ -18,6 +18,7 @@ function normalizeHostname(hostname) {
     .trim()
     .toLowerCase()
     .replace(/^\[|\]$/g, '')
+    .trim()
     .replace(/\.$/, '');
 }
 
