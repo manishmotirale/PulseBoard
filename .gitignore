@@ -3,10 +3,11 @@ node_modules/
 
 # Environment variables (never commit real secrets)
 .env
-.env.local
-.env.*.local
-server/.env
-client/.env
+*.env
+.env.*
+!.env.example
+!server/.env.example
+!client/.env.example
 
 # Local embedded database, Code0 IDE scratch notes & runtime cache
 .data/
