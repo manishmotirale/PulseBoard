@@ -56,6 +56,7 @@ const envSchema = z.object({
   SCHEDULER_ENABLED: booleanString(true),
   SCHEDULER_CONCURRENCY: z.coerce.number().int().min(1).max(50).default(10),
   ALLOW_PRIVATE_TARGETS: booleanString(false),
+  SERVE_STATIC_CLIENT: booleanString(false),
   ALERT_WEBHOOK_URL: optionalWebhookUrl,
   RATE_LIMIT_WINDOW_MS: z.coerce
     .number()
@@ -118,6 +119,7 @@ function parseEnv(rawEnv = process.env) {
     schedulerEnabled: data.SCHEDULER_ENABLED,
     schedulerConcurrency: data.SCHEDULER_CONCURRENCY,
     allowPrivateTargets: data.ALLOW_PRIVATE_TARGETS,
+    serveStaticClient: data.SERVE_STATIC_CLIENT,
     alertWebhookUrl: data.ALERT_WEBHOOK_URL,
     rateLimitWindowMs: data.RATE_LIMIT_WINDOW_MS,
     rateLimitMax: data.RATE_LIMIT_MAX,

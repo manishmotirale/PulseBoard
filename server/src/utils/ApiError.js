@@ -32,23 +32,6 @@ class ApiError extends Error {
   static conflict(message = 'Resource already exists', details) {
     return new ApiError(HTTP_STATUS.CONFLICT, ERROR_CODES.CONFLICT, message, details);
   }
-
-  static unprocessable(message = 'Validation failed', details) {
-    return new ApiError(
-      HTTP_STATUS.UNPROCESSABLE_ENTITY,
-      ERROR_CODES.VALIDATION_ERROR,
-      message,
-      details
-    );
-  }
-
-  static tooManyRequests(message = 'Too many requests, please try again later') {
-    return new ApiError(HTTP_STATUS.TOO_MANY_REQUESTS, ERROR_CODES.RATE_LIMITED, message);
-  }
-
-  static internal(message = 'Internal server error') {
-    return new ApiError(HTTP_STATUS.INTERNAL_SERVER_ERROR, ERROR_CODES.INTERNAL_ERROR, message);
-  }
 }
 
 module.exports = ApiError;

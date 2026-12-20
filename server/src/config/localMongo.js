@@ -137,8 +137,6 @@ async function startEmbeddedMongo(targetUri) {
       { reason: err?.message },
       'Persistent port-27017 embedded MongoDB busy; falling back to dynamic local port'
     );
-    const fallbackTmpDir = path.join(REPO_ROOT, '.data', 'mongodb-ephemeral');
-    fs.mkdirSync(fallbackTmpDir, { recursive: true });
     embeddedServer = await MongoMemoryServer.create({
       binary,
       instance: {

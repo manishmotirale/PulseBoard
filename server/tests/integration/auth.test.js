@@ -1,3 +1,6 @@
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const request = require('supertest');
 const app = require('../../src/app');
 const User = require('../../src/models/User');
@@ -148,5 +151,33 @@ describe('Auth, Health & Demo API (integration)', () => {
 
     const random = await request(app).get('/api/demo/flaky?mode=random');
     expect([200, 503]).toContain(random.status);
+  });
+
+  it('supports optional single-service static SPA serving without shadowing /api routes', async () => {
+    const tmpDist = fs.mkdtempSync(path.join(os.tmpdir(), 'pulseboard-spa-'));
+    fs.mkdirSync(path.join(tmpDist, 'assets'), { recursive: true });
+    fs.writeFileSync(path.join(tmpDist, 'index.html'), '<!doctype html><title>PulseBoard</title>');
+    fs.writeFileSync(path.join(tmpDist, 'assets', 'app.js'), 'console.log("ok");');
+
+    try {
+      const fullStackApp = app.createApp({
+        serveStaticClient: true,
+        clientDistDir: tmpDist,
+      });
+
+      const spaRoot = await request(fullStackApp).get('/monitors/123');
+      expect(spaRoot.status).toBe(200);
+      expect(spaRoot.text).toContain('<title>PulseBoard</title>');
+
+      const apiHealth = await request(fullStackApp).get('/api/health');
+      expect(apiHealth.status).toBe(200);
+      expect(apiHealth.body.data.status).toBe('ok');
+
+      const apiMissing = await request(fullStackApp).get('/api/nonexistent');
+      expect(apiMissing.status).toBe(404);
+      expect(apiMissing.body.error.code).toBe('NOT_FOUND');
+    } finally {
+      fs.rmSync(tmpDist, { recursive: true, force: true });
+    }
   });
 });

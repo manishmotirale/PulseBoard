@@ -24,9 +24,9 @@ PulseBoard is intentionally scoped for clarity, maintainability, and a timed int
 6. **Database & DNS-rebinding edge cases**
    - _Limitation:_ Free-tier MongoDB Atlas clusters (`M0`, 512 MB) limit raw `Check` history volume; the TTL retention index (`RETENTION_DAYS`, default `30`) mitigates storage growth, though MongoDB's TTL background thread runs roughly every 60 seconds rather than instantaneously. Additionally, while `ssrfGuard.js` resolves DNS and checks every redirect hop, a sophisticated TOCTOU DNS-rebinding attack between DNS check and socket connect would require pinning the resolved IP inside a custom Node `http.Agent` `lookup` hook.
 
-7. **Frontend bundle size**
-   - _Limitation:_ `vite build` currently emits a single JS chunk (~877 kB minified / ~253 kB gzipped) because Recharts is statically imported into the main bundle.
-   - _Mitigation in production:_ Split `MonitorDetailPage` (and Recharts) with `React.lazy()` and `Suspense` or Rollup `manualChunks`.
+7. **Route-level lazy loading vs. vendor chunk splitting**
+   - _Limitation:_ `client/vite.config.js` splits third-party bundles into cacheable vendor chunks (`react-vendor`, `charts-vendor`, `forms-vendor`, and `index`, all `< 400 kB` minified with zero Vite warnings), but page routes are still eagerly imported rather than dynamically lazy-loaded per route.
+   - _Mitigation in production:_ Wrap heavy analytics routes (`MonitorDetailPage`) in `React.lazy()` + `<Suspense>` so initial login/dashboard loads skip downloading `charts-vendor` until a monitor chart is opened.
 
 8. **Rate limiting uses in-memory store**
    - _Limitation:_ `express-rate-limit` keeps counters in process memory, which resets on restart and isn't shared across multiple server replicas. Production multi-replica deployments should use a Redis store.

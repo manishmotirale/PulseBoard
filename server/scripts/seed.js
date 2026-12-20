@@ -151,7 +151,10 @@ function generateHistoricalChecks({ ownerId, monitorsByKey, now }) {
  *
  * @param {{ baseApiUrl?: string }} [options]
  */
-async function seedDemoData({ baseApiUrl = `http://localhost:${env.port}/api` } = {}) {
+async function seedDemoData({
+  baseApiUrl = process.env.SEED_BASE_API_URL || `http://localhost:${env.port}/api`,
+} = {}) {
+  const normalizedBaseApiUrl = String(baseApiUrl).replace(/\/+$/, '');
   await Promise.all([
     User.createIndexes(),
     Monitor.createIndexes(),
@@ -188,7 +191,7 @@ async function seedDemoData({ baseApiUrl = `http://localhost:${env.port}/api` } 
       {
         owner: user._id,
         name: 'Core Billing API',
-        url: `${baseApiUrl}/demo/flaky?mode=up`,
+        url: `${normalizedBaseApiUrl}/demo/flaky?mode=up`,
         method: 'GET',
         intervalMinutes: 1,
         expectedStatus: 200,
@@ -204,7 +207,7 @@ async function seedDemoData({ baseApiUrl = `http://localhost:${env.port}/api` } 
       {
         owner: user._id,
         name: 'Auth & SSO Gateway',
-        url: `${baseApiUrl}/demo/flaky?mode=up`,
+        url: `${normalizedBaseApiUrl}/demo/flaky?mode=up`,
         method: 'GET',
         intervalMinutes: 5,
         expectedStatus: 200,
@@ -220,7 +223,7 @@ async function seedDemoData({ baseApiUrl = `http://localhost:${env.port}/api` } 
       {
         owner: user._id,
         name: 'Search Indexer Service',
-        url: `${baseApiUrl}/demo/flaky?mode=slow`,
+        url: `${normalizedBaseApiUrl}/demo/flaky?mode=slow`,
         method: 'GET',
         intervalMinutes: 5,
         expectedStatus: 200,
@@ -236,7 +239,7 @@ async function seedDemoData({ baseApiUrl = `http://localhost:${env.port}/api` } 
       {
         owner: user._id,
         name: 'Webhook Dispatch Worker',
-        url: `${baseApiUrl}/demo/flaky?mode=down`,
+        url: `${normalizedBaseApiUrl}/demo/flaky?mode=down`,
         method: 'GET',
         intervalMinutes: 1,
         expectedStatus: 200,
@@ -252,7 +255,7 @@ async function seedDemoData({ baseApiUrl = `http://localhost:${env.port}/api` } 
       {
         owner: user._id,
         name: 'Notification Queue API',
-        url: `${baseApiUrl}/demo/flaky?mode=random`,
+        url: `${normalizedBaseApiUrl}/demo/flaky?mode=random`,
         method: 'GET',
         intervalMinutes: 10,
         expectedStatus: 200,

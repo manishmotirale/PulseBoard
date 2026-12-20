@@ -37,18 +37,13 @@ export function ThemeProvider({ children }) {
     setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
-  const setTheme = useCallback((nextTheme) => {
-    setThemeState(nextTheme === 'dark' ? 'dark' : 'light');
-  }, []);
-
   const value = useMemo(
     () => ({
       theme,
       isDark: theme === 'dark',
       toggleTheme,
-      setTheme,
     }),
-    [theme, toggleTheme, setTheme]
+    [theme, toggleTheme]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

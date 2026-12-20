@@ -8,8 +8,9 @@ node_modules/
 server/.env
 client/.env
 
-# Local embedded database & runtime cache
+# Local embedded database, Code0 IDE scratch notes & runtime cache
 .data/
+.code0/
 
 # Build outputs
 client/dist/

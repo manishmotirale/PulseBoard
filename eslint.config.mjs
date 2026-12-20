@@ -10,6 +10,7 @@ export default [
     ignores: [
       '**/node_modules/**',
       '**/.data/**',
+      '**/.code0/**',
       '**/dist/**',
       '**/coverage/**',
       '**/playwright-report/**',

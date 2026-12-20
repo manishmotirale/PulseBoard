@@ -8,6 +8,7 @@ node_modules/
 server/.env
 client/.env
 .data/
+.code0/
 client/dist/
 coverage/
 **/coverage/

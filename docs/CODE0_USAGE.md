@@ -20,7 +20,7 @@ This document records how the **Code0 VS Code extension** was used as a pair-pro
 | 2   | **Error Pipeline & JWT Auth** (Phase 1)           | Built 8-branch central `errorHandler.js`, Zod `validate()` middleware, Pino log redaction, `app.js`/`server.js` split, and timing-safe bcrypt login.                                 | Exercised `/api/health` and `/api/auth/*` (`200/201/400/401/404/409/422/429`) against `mongodb-memory-server`.         | Uniform API envelopes & zero business logic in controllers. |
 | 3   | **SSRF Guard & Health Checker** (Phase 2)         | Implemented `ssrfGuard.js` (IPv4/IPv6/cloud metadata/DNS/redirect hop checks), `checkerService.js`, and single-query `$group` 24h uptime aggregation.                                | Tested `ftp://`, `file://`, `169.254.169.254`, `[::1]`, private DNS records, timeout/refused errors, and `p95` math.   | Defense-in-depth probing with clear error classification.   |
 | 4   | **Incident State Machine & Scheduler** (Phase 3)  | Designed MongoDB partial unique index preventing duplicate active incidents, `collMod` TTL index sync, fault-isolated Slack/Discord webhooks, and `node-cron` + `p-limit` scheduler. | Verified threshold transitions, `E11000` race rejection, webhook error swallowing, and seeded dashboard summary.       | Reliable background automation; caught & fixed **BUG-001**. |
-| 5   | **Automated Testing & Debugging** (Phase 5)       | Built 8 Jest + Supertest suites (`mongodb-memory-server`) and 6 Vitest + RTL + MSW suites (`onUnhandledRequest: 'error'`).                                                           | Ran coverage (`95.28%` on `services/`, `70/70` pass) and Vitest (`20/20` pass); fixed **BUG-002** through **BUG-008**. | High-confidence automated tests preventing regressions.     |
+| 5   | **Automated Testing & Debugging** (Phase 5)       | Built 8 Jest + Supertest suites (`mongodb-memory-server`) and 6 Vitest + RTL + MSW suites (`onUnhandledRequest: 'error'`).                                                           | Ran coverage (`95.28%` on `services/`, `71/71` pass) and Vitest (`20/20` pass); fixed **BUG-002** through **BUG-008**. | High-confidence automated tests preventing regressions.     |
 
 _(Full phase-by-phase notes including Phase 4 React Frontend and Phase 6 Docker/CI/Playwright follow below.)_
 
@@ -87,10 +87,10 @@ _(Full phase-by-phase notes including Phase 4 React Frontend and Phase 6 Docker/
 
 - **Development Task:** Build backend unit/integration suites with coverage reporting, frontend component tests with MSW network interception, and the manual testing checklist (`docs/TESTING.md`).
 - **How Code0 Helped:**
-  - Generated 8 Jest suites (70 tests) and 6 Vitest + RTL + MSW suites (20 tests) testing database constraints, SSRF rules, incident transitions, CSV export, public status pages, sidebar navigation, dark mode, and UI states.
+  - Generated 8 Jest suites (71 tests) and 6 Vitest + RTL + MSW suites (20 tests) testing database constraints, SSRF rules, incident transitions, CSV export, public status pages, single-service static SPA serving, sidebar navigation, dark mode, and UI states.
   - Helped isolate and fix **BUG-002** (`normalizeHostname()` whitespace inside brackets), **BUG-003** (Node 26 experimental `localStorage` shadowing `jsdom`), **BUG-006** (Jest `ALLOW_PRIVATE_TARGETS` initialization in CI without `.env`), and **BUG-008** (embedded persistent dev MongoDB fallback + WiredTiger `fsync` shutdown flush + unique `useId()` SVG gradients).
 - **What I Independently Verified:**
-  - Ran `npm run test:coverage --workspace=server` (`95.28%` services coverage, `70/70` tests passing even with `.env` absent) and `npm run test:client` (`20/20` passing).
+  - Ran `npm run test:coverage --workspace=server` (`95.28%` services coverage, `71/71` tests passing even with `.env` absent) and `npm run test:client` (`20/20` passing).
 - **Final Outcome:** Strong automated regression safety across backend, DB indexes, security guards, and React components.
 
 ### Activity 7 (Phase 6): Multi-Stage Non-Root Docker Compose, GitHub Actions CI & Playwright E2E

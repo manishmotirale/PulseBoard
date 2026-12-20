@@ -1,15 +1,7 @@
-const fs = require('node:fs');
-const path = require('node:path');
-
-const siblingPlaywrightDir = path.resolve(__dirname, '..', '.pulseboard-runtime', 'ms-playwright');
-if (!process.env.PLAYWRIGHT_BROWSERS_PATH && fs.existsSync(siblingPlaywrightDir)) {
-  const entries = fs.readdirSync(siblingPlaywrightDir);
-  if (entries.some((name) => name.startsWith('chromium'))) {
-    process.env.PLAYWRIGHT_BROWSERS_PATH = siblingPlaywrightDir;
-  }
-}
-
 const { defineConfig, devices } = require('@playwright/test');
+const { configurePlaywrightBrowserPath } = require('./scripts/stackHelper');
+
+configurePlaywrightBrowserPath(process.env);
 
 const explicitBaseUrl = process.env.E2E_BASE_URL;
 const baseURL = explicitBaseUrl || 'http://localhost:5173';
