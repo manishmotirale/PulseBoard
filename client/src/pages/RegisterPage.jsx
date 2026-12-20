@@ -88,7 +88,7 @@ export function RegisterPage() {
                 id="register-name"
                 type="text"
                 autoComplete="name"
-                placeholder="Alex Rivera"
+                placeholder="Your full name"
                 aria-invalid={Boolean(errors.name)}
                 aria-describedby={errors.name ? 'register-name-error' : undefined}
                 {...register('name')}
@@ -115,7 +115,7 @@ export function RegisterPage() {
                 id="register-email"
                 type="email"
                 autoComplete="email"
-                placeholder="alex@company.com"
+                placeholder="you@company.com"
                 aria-invalid={Boolean(errors.email)}
                 aria-describedby={errors.email ? 'register-email-error' : undefined}
                 {...register('email')}

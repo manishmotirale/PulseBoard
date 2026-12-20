@@ -56,13 +56,15 @@ describe('LoginPage', () => {
       }
     );
 
-    await user.type(screen.getByLabelText(/email address/i), 'demo@pulseboard.dev');
+    expect(screen.queryByText(/seeded demo account/i)).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/email address/i), 'user@example.com');
     await user.type(screen.getByLabelText(/password/i), 'WrongPass123!');
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
     await waitFor(() => {
       expect(failingLogin).toHaveBeenCalledWith({
-        email: 'demo@pulseboard.dev',
+        email: 'user@example.com',
         password: 'WrongPass123!',
       });
     });

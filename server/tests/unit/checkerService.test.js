@@ -99,7 +99,7 @@ describe('checkerService', () => {
   it('passes proxy: false for local/private targets when ALLOW_PRIVATE_TARGETS=true', async () => {
     const request = jest.fn().mockResolvedValue({ status: 200 });
     const outcome = await performCheck(
-      { ...baseMonitor, url: 'http://localhost:5000/api/demo/flaky?mode=up' },
+      { ...baseMonitor, url: 'http://localhost:5000/api/health' },
       { allowPrivateTargets: true, httpClient: { request } }
     );
 

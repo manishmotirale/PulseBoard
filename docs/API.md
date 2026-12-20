@@ -39,7 +39,7 @@ _(Stack traces appear **only** when `NODE_ENV=development` on unexpected `500` e
 ## Authentication, Rate Limits & Ownership
 
 - **Header:** `Authorization: Bearer <jwt>` on all protected routes.
-- **Public routes:** `GET /api/health`, `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/status/:userId`, `GET /api/demo/flaky`.
+- **Public routes:** `GET /api/health`, `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/status/:userId`.
 - **Rate limits:** General API: `100 req / 15 min` (`RATE_LIMIT_MAX`). Auth routes (`/register`, `/login`): `10 req / 15 min` (`AUTH_RATE_LIMIT_MAX`). Exceeding returns `429 RATE_LIMITED`.
 - **Tenant isolation:** Every query scopes by `{ owner: req.user.id }`. Accessing another user's monitor or incident returns **`404 NOT_FOUND`** (never `403`) to avoid leaking resource existence.
 
@@ -69,21 +69,22 @@ _(Stack traces appear **only** when `NODE_ENV=development` on unexpected `500` e
 | **Incidents** | `PATCH /api/incidents/:id/resolve`     | Bearer             | `:id`                                                                          | `200` (`incident`)                                                      | `400`, `401`, `404`                      |
 | **Incidents** | `POST /api/incidents/:id/notes`        | Bearer             | `{ text }` (1–1000 chars)                                                      | `201` (`incident`)                                                      | `400`, `401`, `404`, `422`               |
 | **Status**    | `GET /api/status/:userId`              | Public             | `:userId` (24-hex ObjectId)                                                    | `200` (sanitized `workspace`, `overallStatus`, `services[]`, incidents) | `400`, `404`                             |
-| **Demo**      | `GET /api/demo/flaky`                  | Public             | `?mode=up\|down\|slow\|random&delayMs=50..5000`                                | `200` (`up`/`slow`/`random`) or `503` (`down`/`random`)                 | `422`                                    |
 
 ## Error Code Glossary
 
-| Code               | HTTP  | Meaning                                                                                                                   |
-| ------------------ | ----- | ------------------------------------------------------------------------------------------------------------------------- |
-| `BAD_REQUEST`      | `400` | Malformed JSON body or invalid URL parameter (e.g. invalid ObjectId).                                                     |
-| `SSRF_BLOCKED`     | `400` | Target URL blocked by SSRF guard (non-HTTP(S), credentials, or private/metadata host when `ALLOW_PRIVATE_TARGETS=false`). |
-| `UNAUTHORIZED`     | `401` | Missing, malformed, or invalid JWT bearer token or credentials.                                                           |
-| `TOKEN_EXPIRED`    | `401` | Valid JWT whose `exp` timestamp has passed.                                                                               |
-| `NOT_FOUND`        | `404` | Route does not exist, or resource does not exist / belongs to another user.                                               |
-| `CONFLICT`         | `409` | Duplicate email, concurrent active incident (`E11000`), or invalid transition (acknowledging a resolved incident).        |
-| `VALIDATION_ERROR` | `422` | Request body or query failed Zod or Mongoose schema validation.                                                           |
-| `RATE_LIMITED`     | `429` | Client IP exceeded the configured request window limit.                                                                   |
-| `CORS_NOT_ALLOWED` | `400` | Request `Origin` header is not listed in `CORS_ORIGINS`.                                                                  |
-| `INTERNAL_ERROR`   | `500` | Unexpected server error; message is sanitized in non-dev environments.                                                    |
+| Code                   | HTTP  | Meaning                                                                                                                   |
+| ---------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------- |
+| `BAD_REQUEST`          | `400` | Malformed JSON body or invalid URL parameter (e.g. invalid ObjectId).                                                     |
+| `SSRF_BLOCKED`         | `400` | Target URL blocked by SSRF guard (non-HTTP(S), credentials, or private/metadata host when `ALLOW_PRIVATE_TARGETS=false`). |
+| `UNAUTHORIZED`         | `401` | Missing, malformed, or invalid JWT bearer token or credentials.                                                           |
+| `TOKEN_EXPIRED`        | `401` | Valid JWT whose `exp` timestamp has passed.                                                                               |
+| `NOT_FOUND`            | `404` | Route does not exist, or resource does not exist / belongs to another user.                                               |
+| `CONFLICT`             | `409` | Duplicate email, concurrent active incident (`E11000`), or invalid transition (acknowledging a resolved incident).        |
+| `VALIDATION_ERROR`     | `422` | Request body or query failed Zod or Mongoose schema validation.                                                           |
+| `RATE_LIMITED`         | `429` | Client IP exceeded the configured request window limit.                                                                   |
+| `CORS_NOT_ALLOWED`     | `400` | Request `Origin` header is not permitted by CORS policy (`CORS_ORIGINS` or same-origin host match).                       |
+| `INTERNAL_ERROR`       | `500` | Unexpected server error; message is sanitized in non-dev environments.                                                    |
+| `SERVER_CONFIG_ERROR`  | `500` | Missing or invalid server environment variables (`MONGODB_URI`, `JWT_SECRET`) on serverless boot (`api/index.js`).        |
+| `DATABASE_UNAVAILABLE` | `503` | MongoDB cluster could not be reached during serverless initialization (`api/index.js`).                                   |
 
-> A runnable REST Client collection covering all 23 endpoints (26 sample requests) is available in [requests.http](../requests.http).
+> A runnable REST Client collection covering all 22 endpoints is available in [requests.http](../requests.http).

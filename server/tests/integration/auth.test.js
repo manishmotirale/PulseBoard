@@ -3,10 +3,11 @@ const os = require('node:os');
 const path = require('node:path');
 const request = require('supertest');
 const app = require('../../src/app');
+const vercelApiHandler = require('../../../api/index');
 const User = require('../../src/models/User');
 const { startTestDb, clearTestDb, stopTestDb } = require('../helpers/db');
 
-describe('Auth, Health & Demo API (integration)', () => {
+describe('Auth, Health & Vercel Serverless API (integration)', () => {
   beforeAll(async () => {
     await startTestDb();
   });
@@ -137,20 +138,35 @@ describe('Auth, Health & Demo API (integration)', () => {
     expect(notFound.body.error.code).toBe('NOT_FOUND');
   });
 
-  it('GET /api/demo/flaky supports up, down, slow, and random modes', async () => {
-    const up = await request(app).get('/api/demo/flaky?mode=up');
-    expect(up.status).toBe(200);
-    expect(up.body.data.mode).toBe('up');
+  it('routes requests through Vercel Serverless Function entry (api/index.js) and enforces same-origin CORS', async () => {
+    const serverlessServer = (req, res) => vercelApiHandler(req, res);
 
-    const down = await request(app).get('/api/demo/flaky?mode=down');
-    expect(down.status).toBe(503);
+    const apiHealth = await request(serverlessServer).get('/api/health');
+    expect(apiHealth.status).toBe(200);
+    expect(apiHealth.body.success).toBe(true);
+    expect(apiHealth.body.data.db.isConnected).toBe(true);
 
-    const slow = await request(app).get('/api/demo/flaky?mode=slow&delayMs=50');
-    expect(slow.status).toBe(200);
-    expect(slow.body.data.delayMs).toBe(50);
+    const rewrittenHealth = await request(serverlessServer).get('/health');
+    expect(rewrittenHealth.status).toBe(200);
+    expect(rewrittenHealth.body.data.status).toBe('ok');
 
-    const random = await request(app).get('/api/demo/flaky?mode=random');
-    expect([200, 503]).toContain(random.status);
+    // Same-origin Vercel preview/production deployment request succeeds automatically
+    const sameOriginRes = await request(serverlessServer)
+      .get('/api/health')
+      .set('Origin', 'https://frigga-project.vercel.app')
+      .set('X-Forwarded-Host', 'frigga-project.vercel.app');
+    expect(sameOriginRes.status).toBe(200);
+    expect(sameOriginRes.headers['access-control-allow-origin']).toBe(
+      'https://frigga-project.vercel.app'
+    );
+
+    // Unapproved external third-party origin is still blocked
+    const crossOriginBlocked = await request(serverlessServer)
+      .get('/api/health')
+      .set('Origin', 'https://unauthorized.example.org')
+      .set('X-Forwarded-Host', 'frigga-project.vercel.app');
+    expect(crossOriginBlocked.status).toBe(400);
+    expect(crossOriginBlocked.body.error.code).toBe('CORS_NOT_ALLOWED');
   });
 
   it('supports optional single-service static SPA serving without shadowing /api routes', async () => {

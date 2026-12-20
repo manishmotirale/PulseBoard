@@ -24,9 +24,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "seed": "npm run seed --workspace=server",
     "build": "npm run build --workspace=client",
-    "screenshots": "node scripts/screenshots.js",
     "prepare": "node -e \"import('husky').then((m) => m.default()).catch(() => {})\""
   },
   "lint-staged": {

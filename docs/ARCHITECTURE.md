@@ -10,7 +10,7 @@ flowchart LR
   PublicViewer["Public Status Viewer (/status/:userId)"] -->|"Read-Only GET /api/status/:userId"| API
   API -->|"Mongoose 8"| Mongo[("MongoDB 7")]
   Cron["node-cron Scheduler (1m tick)"] -->|"p-limit(10)"| Checker["checkerService + ssrfGuard"]
-  Checker -->|"HTTP GET/HEAD"| Targets["Monitored Targets & /api/demo/flaky"]
+  Checker -->|"HTTP GET/HEAD"| Targets["Monitored HTTP/HTTPS Endpoints"]
   Checker -->|"Save Check & Update Monitor"| Mongo
   Checker -->|"Threshold State Machine"| Incidents["incidentService"]
   Incidents -->|"Partial Unique Index"| Mongo
@@ -26,7 +26,7 @@ Every feature on the backend strictly follows a four-layer separation of concern
 3. **Services (`server/src/services/`)**: Implement pure domain logic (password hashing, SSRF validation, HTTP probing, incident threshold transitions, webhook dispatch, percentile calculations). **No `req` or `res` HTTP objects enter services.**
 4. **Models (`server/src/models/`)**: Define Mongoose schemas, indexes (compound query indexes, TTL retention index, partial unique active-incident index), and document timestamps.
 
-Separating `server/src/app.js` (Express wiring + optional `SERVE_STATIC_CLIENT` SPA hosting without `app.listen`) from `server/src/server.js` (DB bootstrap with automatic local dev embedded MongoDB fallback, TTL index sync, scheduler startup, HTTP listen, and `SIGINT`/`SIGTERM` graceful shutdown) lets Supertest exercise the API in-memory during automated tests without port collisions or background timers leaking.
+Separating `server/src/app.js` (Express wiring + optional `SERVE_STATIC_CLIENT` SPA hosting without `app.listen`) from `server/src/server.js` (stateful DB bootstrap with automatic local dev embedded MongoDB fallback, TTL index sync, scheduler startup, HTTP listen, and `SIGINT`/`SIGTERM` graceful shutdown) and `api/index.js` (Vercel Serverless Function entry point with warm MongoDB connection caching) lets Supertest exercise the API in-memory during automated tests and lets the exact same Express pipeline deploy seamlessly to Vercel.
 
 ## 3. Dependency Justification (Every Library Explained)
 
@@ -48,7 +48,7 @@ To keep the dependency tree lean and auditable, every package in the repository 
 | `lint-staged`                     | Runs ESLint and Prettier strictly on staged files before each commit.                     |
 | `@commitlint/cli`                 | Checks Git commit messages against Conventional Commits formatting.                       |
 | `@commitlint/config-conventional` | Standard Conventional Commits rules (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `ci:`). |
-| `@playwright/test`                | End-to-end browser smoke testing and automated `docs/screenshots/` generation.            |
+| `@playwright/test`                | End-to-end browser smoke testing against the live MERN stack.                             |
 
 _(Note: Cross-platform concurrent dev execution uses a 55-line built-in Node `child_process.spawn` script in `scripts/dev.js`, avoiding an extra `concurrently` dependency.)_
 

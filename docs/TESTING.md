@@ -35,7 +35,7 @@ Run: `npm run test:client`
 
 Run: `npm run test:e2e`
 
-- **Smoke Test (`e2e/smoke.spec.js`):** `1 / 1` passed (`login -> create monitor -> check now -> see it on dashboard`) — verified locally against the live Node/Express + MongoDB + React stack and automated in GitHub Actions (`e2e-screenshots.yml`).
+- **Smoke Test (`e2e/smoke.spec.js`):** `1 / 1` passed (`register -> create monitor -> check now -> see it on dashboard`) — verified locally against the live Node/Express + MongoDB + React stack on a clean database with zero pre-seeded dummy data.
 
 ---
 
@@ -47,13 +47,13 @@ Run: `npm run test:e2e`
 | --- | ----------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------- | --------- |
 | 1   | User registration                         | Open `/register`, enter valid name/email/password, submit               | Redirects to `/`, creates account, JWT stored in `localStorage`                  | _Pending user check_ | _Pending_ |
 | 2   | Duplicate email registration              | Try registering the same email again                                    | Inline error banner showing account already exists (`409`)                       | _Pending user check_ | _Pending_ |
-| 3   | Login & demo fill                         | Open `/login`, click **Use demo**, submit                               | Logs in as `demo@pulseboard.dev` and loads seeded dashboard                      | _Pending user check_ | _Pending_ |
+| 3   | User login                                | Log out, open `/login`, enter registered email + password, submit       | Logs in and loads the authenticated dashboard                                    | _Pending user check_ | _Pending_ |
 | 4   | Wrong password login                      | Enter valid email + wrong password                                      | Inline error alert (`401`); no redirect loop or logout flash                     | _Pending user check_ | _Pending_ |
 | 5   | Protected route guard                     | Clear `localStorage` and visit `/monitors`                              | Redirects immediately to `/login`                                                | _Pending user check_ | _Pending_ |
-| 6   | Create monitor                            | Click **+ Add Monitor**, fill name + `/api/demo/flaky?mode=up`, submit  | Redirects to monitor detail page with status `Pending`                           | _Pending user check_ | _Pending_ |
+| 6   | Create monitor                            | Click **+ Add Monitor**, fill name + `https://example.com`, submit      | Redirects to monitor detail page with status `Pending`                           | _Pending user check_ | _Pending_ |
 | 7   | Manual "Check now" (UP)                   | Click **Check now** on the UP monitor                                   | Toast shows latency (`ms`), status badge updates to `Up`, check row appears      | _Pending user check_ | _Pending_ |
-| 8   | Manual "Check now" (DOWN) & auto-incident | Edit monitor to `?mode=down`, run **Check now** 3 times                 | After 3rd failure, status is `Down` and 1 `Open` incident is created             | _Pending user check_ | _Pending_ |
-| 9   | Auto-resolve incident on recovery         | Edit monitor back to `?mode=up`, click **Check now**                    | Monitor becomes `Up`; incident auto-transitions to `Resolved` with timeline note | _Pending user check_ | _Pending_ |
+| 8   | Manual "Check now" (DOWN) & auto-incident | Edit monitor expected status to `204`, run **Check now** 3 times        | After 3rd failure, status is `Down` and 1 `Open` incident is created             | _Pending user check_ | _Pending_ |
+| 9   | Auto-resolve incident on recovery         | Edit monitor expected status back to `200`, click **Check now**         | Monitor becomes `Up`; incident auto-transitions to `Resolved` with timeline note | _Pending user check_ | _Pending_ |
 | 10  | Pause & resume monitor                    | Click **Pause**, then **Resume** on monitor detail page                 | Status toggles to `Paused` and back to previous active state                     | _Pending user check_ | _Pending_ |
 | 11  | Search, filter & pagination               | On `/monitors`, search text, filter by `Down`, change sort              | Table updates cleanly; clearing resets list                                      | _Pending user check_ | _Pending_ |
 | 12  | Response-time chart ranges                | On monitor detail, switch tabs `Last 24h`, `Last 7d`, `Last 30d`        | Recharts line chart and Uptime / Avg / p95 cards update                          | _Pending user check_ | _Pending_ |

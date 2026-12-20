@@ -1,5 +1,5 @@
 ### ============================================================================
-### PulseBoard REST API — VS Code REST Client Collection (23 endpoints / 26 requests)
+### PulseBoard REST API — VS Code REST Client Collection (22 endpoints)
 ### ============================================================================
 
 @baseUrl = http://localhost:5000/api
@@ -12,134 +12,122 @@
 GET {{baseUrl}}/health
 Accept: application/json
 
-### 2. Demo Flaky Endpoint — Always Up (Public)
-GET {{baseUrl}}/demo/flaky?mode=up
-Accept: application/json
-
-### 3. Demo Flaky Endpoint — Always Down 503 (Public)
-GET {{baseUrl}}/demo/flaky?mode=down
-Accept: application/json
-
-### 4. Demo Flaky Endpoint — Slow Latency (Public)
-GET {{baseUrl}}/demo/flaky?mode=slow&delayMs=650
-Accept: application/json
-
-### 5. Demo Flaky Endpoint — Random Intermittent (Public)
-GET {{baseUrl}}/demo/flaky?mode=random
-Accept: application/json
-
-### 6. Register New User
+### 2. Register New User (Public)
 POST {{baseUrl}}/auth/register
 Content-Type: application/json
 
 {
   "name": "Manish Motirale",
-  "email": "manish@pulseboard.dev",
+  "email": "manish@example.com",
   "password": "Password123!"
 }
 
-### 7. Login (Seeded Demo Account)
-# @name loginDemo
+### 3. Login User (Public)
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "email": "demo@pulseboard.dev",
-  "password": "DemoPassword123!"
+  "email": "manish@example.com",
+  "password": "Password123!"
 }
 
-### 8. Get Current Authenticated User
+### 4. Get Current Authenticated User
 GET {{baseUrl}}/auth/me
 Authorization: Bearer {{token}}
 Accept: application/json
 
-### 9. Dashboard Summary
+### 5. Dashboard Summary
 GET {{baseUrl}}/dashboard/summary
 Authorization: Bearer {{token}}
 Accept: application/json
 
-### 10. List Monitors (with pagination, status filter, search, sort)
+### 6. List Monitors (with pagination, status filter, search, sort)
 GET {{baseUrl}}/monitors?page=1&limit=10&sort=createdAt_desc
 Authorization: Bearer {{token}}
 Accept: application/json
 
-### 11. Create Monitor
+### 7. Create Monitor
 POST {{baseUrl}}/monitors
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "name": "Orders Microservice",
-  "url": "http://localhost:5000/api/demo/flaky?mode=up",
+  "name": "Example Public Service",
+  "url": "https://example.com",
   "method": "GET",
   "intervalMinutes": 5,
   "expectedStatus": 200,
-  "timeoutMs": 5000,
-  "tags": ["orders", "production"]
+  "timeoutMs": 10000,
+  "tags": ["web", "production"]
 }
 
-### 12. Get Single Monitor by ID
+### 8. Get Single Monitor by ID
 GET {{baseUrl}}/monitors/{{monitorId}}
 Authorization: Bearer {{token}}
 Accept: application/json
 
-### 13. Update Monitor
+### 9. Update Monitor
 PATCH {{baseUrl}}/monitors/{{monitorId}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "name": "Orders Microservice (v2)",
+  "name": "Example Public Service (v2)",
   "intervalMinutes": 1,
-  "tags": ["orders", "production", "critical"]
+  "tags": ["web", "production", "critical"]
 }
 
-### 14. Pause Monitor
+### 10. Pause Monitor
 POST {{baseUrl}}/monitors/{{monitorId}}/pause
 Authorization: Bearer {{token}}
 Accept: application/json
 
-### 15. Resume Monitor
+### 11. Resume Monitor
 POST {{baseUrl}}/monitors/{{monitorId}}/resume
 Authorization: Bearer {{token}}
 Accept: application/json
 
-### 16. Trigger Immediate Manual Check ("Check Now")
+### 12. Trigger Immediate Manual Check ("Check Now")
 POST {{baseUrl}}/monitors/{{monitorId}}/check
 Authorization: Bearer {{token}}
 Accept: application/json
 
-### 17. List Monitor Historical Checks (Paginated + Optional Range/Status)
+### 13. List Monitor Historical Checks (Paginated + Optional Range/Status)
 GET {{baseUrl}}/monitors/{{monitorId}}/checks?page=1&limit=20&range=24h
 Authorization: Bearer {{token}}
 Accept: application/json
 
-### 18. Get Monitor Latency & Uptime Stats (24h | 7d | 30d)
+### 14. Export Monitor Historical Checks as CSV (24h | 7d | 30d)
+GET {{baseUrl}}/monitors/{{monitorId}}/checks/export?range=24h
+Authorization: Bearer {{token}}
+Accept: text/csv
+
+### 15. Get Monitor Latency & Uptime Stats (24h | 7d | 30d)
 GET {{baseUrl}}/monitors/{{monitorId}}/stats?range=7d
 Authorization: Bearer {{token}}
 Accept: application/json
 
-### 19. Delete Monitor (Cascade-deletes Checks & Incidents)
+### 16. Delete Monitor (Cascade-deletes Checks & Incidents)
 DELETE {{baseUrl}}/monitors/{{monitorId}}
 Authorization: Bearer {{token}}
 Accept: application/json
 
-### 20. List Incidents (Optional status & monitorId filters)
+### 17. List Incidents (Optional status & monitorId filters)
 GET {{baseUrl}}/incidents?page=1&limit=10
 Authorization: Bearer {{token}}
 Accept: application/json
 
-### 21. Get Incident Detail
+### 18. Get Incident Detail
 GET {{baseUrl}}/incidents/{{incidentId}}
 Authorization: Bearer {{token}}
 Accept: application/json
 
-### 22. Acknowledge Incident
+### 19. Acknowledge Incident
 PATCH {{baseUrl}}/incidents/{{incidentId}}/acknowledge
 Authorization: Bearer {{token}}
 Accept: application/json
 
-### 23. Add Investigation Note to Incident
+### 20. Add Investigation Note to Incident
 POST {{baseUrl}}/incidents/{{incidentId}}/notes
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -148,16 +136,11 @@ Content-Type: application/json
   "text": "Investigating upstream load balancer timeout spike."
 }
 
-### 24. Manually Resolve Incident
+### 21. Manually Resolve Incident
 PATCH {{baseUrl}}/incidents/{{incidentId}}/resolve
 Authorization: Bearer {{token}}
 Accept: application/json
 
-### 25. Export Monitor Historical Checks as CSV (24h | 7d | 30d)
-GET {{baseUrl}}/monitors/{{monitorId}}/checks/export?range=24h
-Authorization: Bearer {{token}}
-Accept: text/csv
-
-### 26. Public Read-Only Status Page Summary (Public — No Bearer JWT Required)
+### 22. Public Read-Only Status Page Summary (Public — No Bearer JWT Required)
 GET {{baseUrl}}/status/{{userId}}
 Accept: application/json

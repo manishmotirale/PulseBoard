@@ -14,10 +14,10 @@ Tracks every mandatory requirement from the **Frigga Cloud — Software Develope
 | `[x]`  | Identify and solve a practical real-world problem                 | `README.md` §1 — Uptime monitoring & automated outage/incident tracking for web apps & APIs                   | Live workflow verified end-to-end                                            |
 | `[x]`  | Define core features and user workflows                           | `README.md` §1–§2 (Register/Login -> Add Monitor -> Dashboard -> Charts/Checks -> Incident Management)        | 21-row workflow table in `docs/TESTING.md`                                   |
 | `[x]`  | Develop a functional React frontend                               | `client/src/pages/*`, `client/src/components/*`, `client/src/context/*`, `client/src/hooks/*`                 | `6/6` Vitest + MSW suites (`20/20` tests) + `npm run build`                  |
-| `[x]`  | Develop REST APIs using Node.js and Express.js                    | `server/src/routes/*`, `server/src/controllers/*`, `server/src/services/*` (`23` REST endpoints)              | `8/8` Jest + Supertest suites (`71/71` tests) + `requests.http`              |
+| `[x]`  | Develop REST APIs using Node.js and Express.js                    | `server/src/routes/*`, `server/src/controllers/*`, `server/src/services/*` (`22` REST endpoints)              | `8/8` Jest + Supertest suites (`71/71` tests) + `requests.http`              |
 | `[x]`  | Integrate MongoDB for persistent data storage                     | `server/src/config/db.js`, `server/src/models/{User,Monitor,Check,Incident}.js` (compound/TTL/partial)        | MongoDB document persistence & index assertions in `server/tests/`           |
 | `[x]`  | Implement input validation and error handling                     | `server/src/validators/*`, `validate.js`, `errorHandler.js`, `ssrfGuard.js`, `client/src/utils/validators.js` | Tested `400/401/404/409/422/429/500` + RHF/Zod form errors + `ErrorBoundary` |
-| `[x]`  | Ensure the application is user-friendly and functional            | Collapsible `Sidebar.jsx`, `BrandLogo.jsx`, demo autofill, 30s live polling, empty/loading/error states       | Verified via Playwright smoke test & 5 live screenshots                      |
+| `[x]`  | Ensure the application is user-friendly and functional            | Collapsible `Sidebar.jsx`, `BrandLogo.jsx`, 30s live polling, empty/loading/error states, responsive drawer   | Verified via Playwright smoke test & 5 live screenshots                      |
 
 ### 2. Code Quality
 
@@ -32,13 +32,13 @@ Tracks every mandatory requirement from the **Frigga Cloud — Software Develope
 
 ### 3. Testing and Debugging
 
-| Status | Mandatory Requirement      | Implementation Files                                                       | Verification                                                  |
-| ------ | -------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `[x]`  | Test all major workflows   | `server/tests/integration/*`, `client/src/test/*`, `e2e/smoke.spec.js`     | `71` backend + `20` frontend + `1` E2E (`92` automated tests) |
-| `[x]`  | Identify and fix bugs      | `docs/BUGS_FIXED.md` (`BUG-001` through `BUG-007`)                         | Regression tests added for every real defect encountered      |
-| `[x]`  | Validate API responses     | Supertest assertions across auth, monitors, checks, stats, incidents, demo | `server/tests/integration/{auth,monitors,incidents}.test.js`  |
-| `[x]`  | Verify database operations | Direct Mongoose `countDocuments`, `findOne`, bcrypt hash & `E11000` checks | `auth.test.js`, `monitors.test.js`, `incidents.test.js`       |
-| `[x]`  | Document known limitations | `docs/KNOWN_LIMITATIONS.md`                                                | 9 honest architectural limitations + production mitigations   |
+| Status | Mandatory Requirement      | Implementation Files                                                                 | Verification                                                  |
+| ------ | -------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| `[x]`  | Test all major workflows   | `server/tests/integration/*`, `client/src/test/*`, `e2e/smoke.spec.js`               | `71` backend + `20` frontend + `1` E2E (`92` automated tests) |
+| `[x]`  | Identify and fix bugs      | `docs/BUGS_FIXED.md` (`BUG-001` through `BUG-007`)                                   | Regression tests added for every real defect encountered      |
+| `[x]`  | Validate API responses     | Supertest assertions across auth, monitors, checks, stats, incidents, Vercel handler | `server/tests/integration/{auth,monitors,incidents}.test.js`  |
+| `[x]`  | Verify database operations | Direct Mongoose `countDocuments`, `findOne`, bcrypt hash & `E11000` checks           | `auth.test.js`, `monitors.test.js`, `incidents.test.js`       |
+| `[x]`  | Document known limitations | `docs/KNOWN_LIMITATIONS.md`                                                          | 9 honest architectural limitations + production mitigations   |
 
 ### 4. Mandatory AI Tool — Code0 (`frigga.code0`)
 
@@ -59,11 +59,11 @@ Tracks every mandatory requirement from the **Frigga Cloud — Software Develope
 
 ## Part B — Optional Enhancements (Clearly Separated from Core Scope)
 
-| Enhancement                                                       | Implementation Files                                                                        | Verification                                                  |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| **Light & Dark Mode Theme Switcher**                              | `client/src/context/ThemeContext.jsx`, `client/src/components/ui/ThemeToggle.jsx`           | `client/src/test/SidebarAndStatus.test.jsx`                   |
-| **CSV Export of Historical Checks (RFC 4180 + formula escaping)** | `server/src/services/monitorService.js` (`exportMonitorChecksCsv`), `MonitorDetailPage.jsx` | `monitors.test.js`, `statsService.test.js`                    |
-| **Public Read-Only Status Page (`/status/:userId`)**              | `server/src/services/statsService.js` (`getPublicStatusPage`), `PublicStatusPage.jsx`       | `incidents.test.js`, `SidebarAndStatus.test.jsx`              |
-| **Slack / Discord Webhook Alert Integration**                     | `server/src/services/alertService.js`                                                       | `server/tests/unit/alertService.test.js`                      |
-| **Cloud Deployment Configs (Atlas + Render + Vercel/Netlify)**    | `client/vercel.json`, `client/public/_redirects`, `render.yaml`, `docs/DEPLOYMENT.md`       | `auth.test.js` (`SERVE_STATIC_CLIENT`) + `npm run build`      |
-| **GitHub Actions CI & Automated Playwright Screenshots**          | `.github/workflows/ci.yml`, `.github/workflows/e2e-screenshots.yml`, `scripts/*`            | `npm run test:e2e` (`1/1`) & `npm run screenshots` (`5` PNGs) |
+| Enhancement                                                       | Implementation Files                                                                        | Verification                                                 |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| **Light & Dark Mode Theme Switcher**                              | `client/src/context/ThemeContext.jsx`, `client/src/components/ui/ThemeToggle.jsx`           | `client/src/test/SidebarAndStatus.test.jsx`                  |
+| **CSV Export of Historical Checks (RFC 4180 + formula escaping)** | `server/src/services/monitorService.js` (`exportMonitorChecksCsv`), `MonitorDetailPage.jsx` | `monitors.test.js`, `statsService.test.js`                   |
+| **Public Read-Only Status Page (`/status/:userId`)**              | `server/src/services/statsService.js` (`getPublicStatusPage`), `PublicStatusPage.jsx`       | `incidents.test.js`, `SidebarAndStatus.test.jsx`             |
+| **Slack / Discord Webhook Alert Integration**                     | `server/src/services/alertService.js`                                                       | `server/tests/unit/alertService.test.js`                     |
+| **Full-Stack Vercel Serverless & SPA Cloud Configs**              | `vercel.json`, `api/index.js`, `client/vercel.json`, `docs/DEPLOYMENT.md`                   | `auth.test.js` (`vercelApiHandler` + CORS) + `npm run build` |
+| **GitHub Actions CI & Automated Playwright E2E Smoke Test**       | `.github/workflows/ci.yml`, `e2e/smoke.spec.js`, `scripts/e2e.js`                           | `npm run test:e2e` (`1/1`)                                   |

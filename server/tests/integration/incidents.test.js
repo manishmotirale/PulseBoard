@@ -6,7 +6,6 @@ const Check = require('../../src/models/Check');
 const Incident = require('../../src/models/Incident');
 const { evaluateCheckOutcome } = require('../../src/services/incidentService');
 const { isMonitorDue, runSchedulerTick } = require('../../src/jobs/scheduler');
-const { seedDemoData, DEMO_USER } = require('../../scripts/seed');
 const { startTestDb, clearTestDb, stopTestDb } = require('../helpers/db');
 
 describe('Incidents, Scheduler, Dashboard & Retention (integration)', () => {
@@ -18,9 +17,12 @@ describe('Incidents, Scheduler, Dashboard & Retention (integration)', () => {
 
     originalAxiosRequest = axios.request.bind(axios);
     axios.request = async (config) => {
-      const parsed = new URL(config.url);
-      const res = await request(app)[config.method.toLowerCase()](parsed.pathname + parsed.search);
-      return { status: res.status, data: res.body, headers: res.headers };
+      const isDown = /down/i.test(config.url);
+      return {
+        status: isDown ? 503 : 200,
+        data: { ok: !isDown },
+        headers: {},
+      };
     };
   });
 
@@ -33,7 +35,7 @@ describe('Incidents, Scheduler, Dashboard & Retention (integration)', () => {
     await stopTestDb();
   });
 
-  async function setupUserAndMonitor(url = 'http://localhost:5000/api/demo/flaky?mode=down') {
+  async function setupUserAndMonitor(url = 'https://payments.example.com/health?probe=down') {
     const reg = await request(app).post('/api/auth/register').send({
       name: 'Incident Tester',
       email: 'inc@example.com',
@@ -104,7 +106,7 @@ describe('Incidents, Scheduler, Dashboard & Retention (integration)', () => {
     await request(app)
       .patch(`/api/monitors/${monitorId}`)
       .set('Authorization', `Bearer ${token}`)
-      .send({ url: 'http://localhost:5000/api/demo/flaky?mode=up' });
+      .send({ url: 'https://payments.example.com/health' });
 
     await request(app)
       .post(`/api/monitors/${monitorId}/check`)
@@ -157,9 +159,7 @@ describe('Incidents, Scheduler, Dashboard & Retention (integration)', () => {
   });
 
   it('handles scheduler due-selection, error isolation, and E11000 race recovery', async () => {
-    const { userId, monitorId } = await setupUserAndMonitor(
-      'http://localhost:5000/api/demo/flaky?mode=up'
-    );
+    const { userId, monitorId } = await setupUserAndMonitor('https://payments.example.com/health');
     const monitorDoc = await Monitor.findById(monitorId);
 
     expect(isMonitorDue({ isActive: false, lastCheckedAt: null, intervalMinutes: 1 })).toBe(false);
@@ -196,24 +196,58 @@ describe('Incidents, Scheduler, Dashboard & Retention (integration)', () => {
     await Check.ensureCheckRetentionIndex(30);
   });
 
-  it('returns accurate dashboard summary from seeded demo dataset', async () => {
-    const seeded = await seedDemoData();
-    expect(seeded.monitorsCount).toBe(6);
-    expect(seeded.incidentsCount).toBe(2);
-
-    const login = await request(app).post('/api/auth/login').send({
-      email: DEMO_USER.email,
-      password: DEMO_USER.password,
+  it('returns accurate dashboard summary and sanitized public status page for a workspace', async () => {
+    const reg = await request(app).post('/api/auth/register').send({
+      name: 'Workspace Owner',
+      email: 'workspace@example.com',
+      password: 'Password123!',
     });
+    const { token, user } = reg.body.data;
+
+    const upMon1 = await request(app)
+      .post('/api/monitors')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: 'Core Billing API', url: 'https://billing.example.com/health' });
+    const upMon2 = await request(app)
+      .post('/api/monitors')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: 'Identity Auth API', url: 'https://auth.example.com/health' });
+    const downMon = await request(app)
+      .post('/api/monitors')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        name: 'Webhook Dispatch Worker',
+        url: 'https://hooks.example.com/health?probe=down',
+      });
+    const pausedMon = await request(app)
+      .post('/api/monitors')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: 'Staging Gateway', url: 'https://staging.example.com/health' });
+
+    const upId1 = upMon1.body.data.monitor.id;
+    const upId2 = upMon2.body.data.monitor.id;
+    const downId = downMon.body.data.monitor.id;
+    const pausedId = pausedMon.body.data.monitor.id;
+
+    await request(app).post(`/api/monitors/${upId1}/check`).set('Authorization', `Bearer ${token}`);
+    await request(app).post(`/api/monitors/${upId2}/check`).set('Authorization', `Bearer ${token}`);
+    for (let i = 0; i < 3; i += 1) {
+      await request(app)
+        .post(`/api/monitors/${downId}/check`)
+        .set('Authorization', `Bearer ${token}`);
+    }
+    await request(app)
+      .post(`/api/monitors/${pausedId}/pause`)
+      .set('Authorization', `Bearer ${token}`);
 
     const summary = await request(app)
       .get('/api/dashboard/summary')
-      .set('Authorization', `Bearer ${login.body.data.token}`);
+      .set('Authorization', `Bearer ${token}`);
 
     expect(summary.status).toBe(200);
     expect(summary.body.data.counts).toEqual({
-      total: 6,
-      up: 4,
+      total: 4,
+      up: 2,
       down: 1,
       paused: 1,
       unknown: 0,
@@ -221,17 +255,16 @@ describe('Incidents, Scheduler, Dashboard & Retention (integration)', () => {
     expect(summary.body.data.incidents.activeTotal).toBe(1);
     expect(summary.body.data.activeIncidents[0].monitor.name).toBe('Webhook Dispatch Worker');
 
-    // Public read-only status page for the seeded demo user (no JWT required, no email/query leaked)
-    const demoUserId = login.body.data.user.id;
-    const publicStatus = await request(app).get(`/api/status/${demoUserId}`);
+    // Public read-only status page (no JWT required, email & target URL stripped)
+    const publicStatus = await request(app).get(`/api/status/${user.id}`);
     expect(publicStatus.status).toBe(200);
     expect(publicStatus.body.data.workspace).toEqual({
-      id: demoUserId,
-      name: DEMO_USER.name,
+      id: user.id,
+      name: 'Workspace Owner',
     });
     expect(publicStatus.body.data.workspace.email).toBeUndefined();
     expect(publicStatus.body.data.overallStatus).toBe('partial_outage');
-    expect(publicStatus.body.data.services).toHaveLength(6);
+    expect(publicStatus.body.data.services).toHaveLength(4);
     expect(publicStatus.body.data.services[0].url).toBeUndefined();
     expect(publicStatus.body.data.activeIncidents).toHaveLength(1);
 

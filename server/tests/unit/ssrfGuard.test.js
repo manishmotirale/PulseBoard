@@ -111,10 +111,10 @@ describe('ssrfGuard', () => {
     });
 
     it('allows localhost targets when ALLOW_PRIVATE_TARGETS=true', async () => {
-      const normalized = await assertSafeTargetUrl('http://localhost:5000/api/demo/flaky?mode=up', {
+      const normalized = await assertSafeTargetUrl('http://localhost:5000/api/health', {
         allowPrivateTargets: true,
       });
-      expect(normalized).toBe('http://localhost:5000/api/demo/flaky?mode=up');
+      expect(normalized).toBe('http://localhost:5000/api/health');
     });
 
     it('handles empty DNS records and allowUnresolvedDns option', async () => {

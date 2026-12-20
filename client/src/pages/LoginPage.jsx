@@ -20,7 +20,6 @@ export function LoginPage() {
   const {
     register,
     handleSubmit,
-    setValue,
     setError,
     formState: { errors, isSubmitting },
   } = useForm({
@@ -48,11 +47,6 @@ export function LoginPage() {
       }
       setServerError(extractApiErrorMessage(err, 'Invalid email or password.'));
     }
-  };
-
-  const fillDemoAccount = () => {
-    setValue('email', 'demo@pulseboard.dev', { shouldValidate: true });
-    setValue('password', 'DemoPassword123!', { shouldValidate: true });
   };
 
   return (
@@ -147,26 +141,6 @@ export function LoginPage() {
               {isSubmitting ? 'Signing in...' : 'Sign in'}
             </button>
           </form>
-
-          <div className="mt-5 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3.5 text-xs text-slate-700 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-slate-300">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <p className="font-semibold text-indigo-950 dark:text-indigo-200">
-                  Seeded Demo Account
-                </p>
-                <p className="mt-0.5 text-slate-600 dark:text-slate-400">
-                  <code>demo@pulseboard.dev</code> / <code>DemoPassword123!</code>
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={fillDemoAccount}
-                className="rounded-md border border-indigo-200 bg-white px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:bg-slate-800 dark:text-cyan-300 dark:hover:bg-slate-700"
-              >
-                Use demo
-              </button>
-            </div>
-          </div>
 
           <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">
             Don&apos;t have an account?{' '}

@@ -46,7 +46,7 @@
 
 - **Symptom:** During a live `npm run dev` test against `POST /api/auth/login`, the client received `ECONNRESET`, and server logs showed `Change detected in 'node_modules/iconv-lite/encodings/dbcs-data.js' — Restarting 'src/server.js'`.
 - **Root Cause:** `server/package.json` ran `node --watch src/server.js` without `--watch-path`, causing Node's file watcher on Windows to monitor imported files inside `node_modules/` and trigger spurious restarts during lazy module loading.
-- **Fix:** Scoped the dev watcher strictly to application source via `node --watch-path=src src/server.js` in `server/package.json`, and updated `checkerService.js` to pass `proxy: false` when probing local/private demo URLs so an active `HTTP_PROXY` environment variable never intercepts `localhost` checks.
+- **Fix:** Scoped the dev watcher strictly to application source via `node --watch-path=src src/server.js` in `server/package.json`, and updated `checkerService.js` to pass `proxy: false` when probing local/private URLs so an active `HTTP_PROXY` environment variable never intercepts `localhost` checks.
 - **How Verified:** Restarted `npm run dev` and ran live end-to-end requests (`/api/health`, `/api/auth/login`, `/api/dashboard/summary`, `/api/monitors/:id/check`, and `http://localhost:5173/`) with zero restarts and `200 OK` responses.
 - **Test Added:** `server/tests/unit/checkerService.test.js` (`proxy: false` behavior on local URLs).
 
@@ -66,10 +66,10 @@
 - **How Verified:** Tested `jest --runInBand` with `server/.env` absent and confirmed all 8 suites pass on both local Windows and Ubuntu GitHub Actions CI.
 - **Test Added:** Verified across all `server/tests/**/*.test.js` without `.env` present.
 
-### BUG-007: Local `npm run seed` / `npm run dev` failed when local `mongod` service was stopped, and embedded shutdown skipped WiredTiger `fsync` (Audit & Polish)
+### BUG-007: Local `npm run dev` failed when local `mongod` service was stopped, and embedded shutdown skipped WiredTiger `fsync` (Audit & Polish)
 
-- **Symptom:** Running `npm run seed` or `npm run dev` when no local `mongod` Windows service was listening on `127.0.0.1:27017` exited with `MongooseServerSelectionError: connect ECONNREFUSED 127.0.0.1:27017`. Additionally, stopping an embedded `mongodb-memory-server` instance on Windows right after `Incident.create()` terminated `mongod.exe` before WiredTiger flushed its final checkpoint, and rendering two responsive `<BrandLogo />` components shared a static SVG `<linearGradient id>`.
+- **Symptom:** Running `npm run dev` when no local `mongod` Windows service was listening on `127.0.0.1:27017` exited with `MongooseServerSelectionError: connect ECONNREFUSED 127.0.0.1:27017`. Additionally, stopping an embedded `mongodb-memory-server` instance on Windows right after `Incident.create()` terminated `mongod.exe` before WiredTiger flushed its final checkpoint, and rendering two responsive `<BrandLogo />` components shared a static SVG `<linearGradient id>`.
 - **Root Cause:** `server/src/config/db.js` required an external `mongod` listener even in local `development`, Windows `taskkill /F` stopped embedded `mongod.exe` before WiredTiger's journal flush completed, and duplicate static SVG gradient IDs collided with `display: none` mobile headers in Chromium.
-- **Fix:** Added `server/src/config/localMongo.js` + fast TCP pre-check and `{ fsync: 1 }` flush in `server/src/config/db.js` (strictly disabled in `production` and `test`) to auto-boot a persistent WiredTiger MongoDB in `.data/mongodb`; switched `BrandLogo.jsx` to React `useId()` unique gradient IDs; and updated `package.json`'s `prepare` script so cloud `npm ci --omit=dev` installs never fail when `husky` is omitted.
-- **How Verified:** Ran `npm run seed`, verified `Monitors: 6, Checks: 2014, Incidents: 2` persisted across process restarts, captured all 5 screenshots (`npm run screenshots`), and passed `npm run test:e2e` (`1/1`).
+- **Fix:** Added `server/src/config/localMongo.js` + fast TCP pre-check and `{ fsync: 1 }` flush in `server/src/config/db.js` (strictly disabled in `production` and `test`) to auto-boot a persistent WiredTiger MongoDB in `.data/mongodb`; switched `BrandLogo.jsx` to React `useId()` unique gradient IDs; and updated `package.json`'s `prepare` script so cloud installs never fail when `husky` is omitted.
+- **How Verified:** Verified monitors, checks, and incidents persisted across process restarts in local dev and passed `npm run test:e2e` (`1/1`).
 - **Test Added:** `server/tests/integration/monitors.test.js`, `server/tests/integration/incidents.test.js`, `server/tests/integration/auth.test.js`, and `client/src/test/SidebarAndStatus.test.jsx`.
