@@ -2,9 +2,9 @@
 
 PulseBoard is intentionally scoped for clarity, maintainability, and a timed internship technical assessment. Below are its real, known engineering limitations and how each would be addressed in a large-scale production deployment.
 
-1. **Single-instance background scheduler (`node-cron`)**
-   - _Limitation:_ The cron scheduler runs inside the Express Node.js process with an in-memory overlap guard (`isTickRunning`). If multiple API replicas are deployed behind a load balancer, every replica would run the same checks simultaneously.
-   - _Mitigation in production:_ Extract the scheduler into a dedicated worker service backed by a distributed queue and lock (e.g., Redis + BullMQ or MongoDB lease-locking with `findOneAndUpdate`).
+1. **Single-instance / stateful background scheduler (`node-cron`)**
+   - _Limitation:_ The 1-minute `node-cron` scheduler runs inside the stateful Node.js server process (`server/src/server.js`) with an in-memory overlap guard (`isTickRunning`). When deployed to Vercel Serverless Functions (`api/index.js`), functions execute per HTTP request and spin down when idle, so checks run on-demand via **"Check now"** rather than via an always-on in-process timer; conversely, if multiple stateful Node replicas were deployed behind a load balancer, every replica would run the same checks.
+   - _Mitigation in production:_ Extract scheduled probing into a dedicated worker service backed by a distributed queue and lease lock (e.g., Redis + BullMQ or MongoDB `findOneAndUpdate` leases), or trigger checks from an external cron runner.
 
 2. **Single check location (no multi-region probing)**
    - _Limitation:_ All health checks originate from the single host/region running the server. A regional network blip could trigger a false-positive outage even if the target is reachable elsewhere.

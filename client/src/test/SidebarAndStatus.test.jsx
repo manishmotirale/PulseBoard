@@ -54,7 +54,7 @@ describe('Sidebar, BrandLogo, Dark Mode & PublicStatusPage', () => {
         HttpResponse.json({
           success: true,
           data: {
-            workspace: { id: '507f1f77bcf86cd799439011', name: 'Alex Rivera (Demo)' },
+            workspace: { id: '507f1f77bcf86cd799439011', name: 'Frigga Cloud Engineering' },
             overallStatus: 'operational',
             generatedAt: new Date().toISOString(),
             counts: { total: 2, up: 2, down: 0, paused: 0 },
@@ -98,7 +98,7 @@ describe('Sidebar, BrandLogo, Dark Mode & PublicStatusPage', () => {
     );
 
     expect(await screen.findByText('All Systems Operational')).toBeInTheDocument();
-    expect(screen.getByText('Alex Rivera (Demo)')).toBeInTheDocument();
+    expect(screen.getByText('Frigga Cloud Engineering')).toBeInTheDocument();
     expect(screen.getByText('Core Billing API')).toBeInTheDocument();
     expect(screen.getByText('99.95%')).toBeInTheDocument();
   });

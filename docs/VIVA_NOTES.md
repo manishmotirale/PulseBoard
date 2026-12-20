@@ -32,7 +32,7 @@ Use these concise talking points to explain every design decision confidently wi
 
 - **Server-Side Request Forgery:** Users supply URLs that _our backend_ fetches. Without a guard, an attacker on AWS/GCP could monitor `http://169.254.169.254/latest/meta-data/` to steal IAM credentials or scan `http://127.0.0.1:27017`.
 - **Our defenses:** Only `http:`/`https:` allowed; no embedded credentials; when `ALLOW_PRIVATE_TARGETS=false`, block `localhost`/`.internal`, RFC 1918 private IPv4 (`10/8`, `172.16/12`, `192.168/16`), link-local (`169.254/16`), IPv6 loopback/ULA/link-local, IPv4-mapped IPv6 (`::ffff:127.0.0.1`), DNS records resolving to private IPs, **and** redirect targets via Axios's `beforeRedirect` hook.
-- **Why `ALLOW_PRIVATE_TARGETS=true` in dev?** So the app can monitor its own local `/api/demo/flaky` endpoint without external sites. In production it **must** be `false`.
+- **Why `ALLOW_PRIVATE_TARGETS=true` in local dev?** So developers can optionally test monitors against locally running microservices (e.g. `http://localhost:5000/api/health`). On Vercel / production it **must** be `false`.
 
 ### Q: Why does another user's monitor return `404` instead of `403`?
 
@@ -62,7 +62,7 @@ Use these concise talking points to explain every design decision confidently wi
 - **BUG-004 (`node --watch` + proxy on local probes):** `node --watch` watched `node_modules/` and restarted mid-request; scoped to `--watch-path=src` and added `proxy: false` for local/private checks in `checkerService.js`.
 - **BUG-005 (Windows case collision on `authContext.js`):** Extracted context object to `authContextObject.js` to avoid NTFS collision with `AuthContext.jsx`.
 - **BUG-006 (CI missing `.env`):** Added Jest `setupFiles` (`tests/helpers/env.js`) and `isTest` fallback so `ALLOW_PRIVATE_TARGETS=true` loads before `app.js` in CI.
-- **BUG-007 (Local dev MongoDB fallback, WiredTiger `fsync`, & SVG `useId()`):** Added an embedded persistent WiredTiger fallback in `.data/mongodb` (dev-only) with `{ fsync: 1 }` before shutdown so seeded incidents survive `mongod` exit on Windows, and switched `BrandLogo.jsx` to React `useId()` so responsive headers never collide on SVG gradient IDs.
+- **BUG-007 (Local dev MongoDB fallback, WiredTiger `fsync`, & SVG `useId()`):** Added an embedded persistent WiredTiger fallback in `.data/mongodb` (dev-only) with `{ fsync: 1 }` before shutdown so documents survive `mongod` exit on Windows, and switched `BrandLogo.jsx` to React `useId()` so responsive headers never collide on SVG gradient IDs.
 
 ### Q: How would you scale PulseBoard for 10,000 users?
 

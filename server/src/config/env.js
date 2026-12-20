@@ -77,6 +77,7 @@ function parseEnv(rawEnv = process.env) {
 
   const input = {
     ...rawEnv,
+    ...(rawEnv.VERCEL && !rawEnv.NODE_ENV ? { NODE_ENV: 'production' } : {}),
     ...(isTest
       ? {
           MONGODB_URI: rawEnv.MONGODB_URI || 'mongodb://127.0.0.1:27017/pulseboard_test',

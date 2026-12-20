@@ -134,9 +134,9 @@ export function MonitorForm({
             </p>
           ) : (
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Supports HTTP/HTTPS endpoints (for local demo try{' '}
+              Supports any HTTP or HTTPS endpoint (e.g.{' '}
               <code className="rounded bg-slate-100 px-1 py-0.5 dark:bg-slate-800 dark:text-slate-300">
-                http://localhost:5000/api/demo/flaky?mode=up
+                https://example.com
               </code>
               ).
             </p>

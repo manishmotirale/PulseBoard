@@ -44,7 +44,7 @@ This document records how the **[Code0 VS Code Extension (`frigga.code0`)](https
 
 ### Activity 3: SSRF-Protected Health Checker, Monitors CRUD & Batched MongoDB Aggregations
 
-- **What We Built:** `Monitor` and `Check` Mongoose models (with compound and TTL retention indexes), `ssrfGuard.js`, `checkerService.js`, `statsService.js`, `/api/monitors` CRUD + actions (`pause`, `resume`, `check`, `checks`, `checks/export`, `stats`), `/api/status/:userId`, and `/api/demo/flaky`.
+- **What We Built:** `Monitor` and `Check` Mongoose models (with compound and TTL retention indexes), `ssrfGuard.js`, `checkerService.js`, `statsService.js`, `/api/monitors` CRUD + actions (`pause`, `resume`, `check`, `checks`, `checks/export`, `stats`), and `/api/status/:userId`.
 - **How Code0 Helped:**
   - Built defense-in-depth SSRF validation (`ssrfGuard.js`) blocking non-HTTP(S) protocols, embedded credentials, `localhost`, RFC 1918 private IPv4 ranges, link-local cloud metadata (`169.254.169.254`), IPv6 loopback/private/IPv4-mapped addresses, private DNS resolutions, and unsafe redirect hops (`beforeRedirect`).
   - Wrote a single batched MongoDB `$match` + `$group` aggregation (`computeUptimeMapForMonitors`) to calculate 24h uptime across monitor lists without N+1 queries, plus RFC 4180 CSV export with formula-injection escaping.
@@ -57,14 +57,14 @@ This document records how the **[Code0 VS Code Extension (`frigga.code0`)](https
 
 ### Activity 4: Incident State Machine, Partial Unique Index Race Safety & Cron Scheduler
 
-- **What We Built:** `Incident` Mongoose model, threshold-based incident state machine (`incidentService.js`), fault-isolated alerting (`alertService.js`), 1-minute `node-cron` + `p-limit(10)` background scheduler (`scheduler.js`), dynamic MongoDB TTL sync (`ensureCheckRetentionIndex`), `/api/dashboard/summary`, and idempotent `seed.js`.
+- **What We Built:** `Incident` Mongoose model, threshold-based incident state machine (`incidentService.js`), fault-isolated alerting (`alertService.js`), 1-minute `node-cron` + `p-limit(10)` background scheduler (`scheduler.js`), dynamic MongoDB TTL sync (`ensureCheckRetentionIndex`), `/api/dashboard/summary`, and full-stack Vercel Serverless routing (`api/index.js` + `vercel.json`).
 - **How Code0 Helped:**
   - Designed a MongoDB **partial unique index** on `{ monitor: 1 }` where `status: { $in: ['open', 'acknowledged'] }` paired with `E11000` race handling so concurrent manual and scheduled checks can never open duplicate active incidents for the same monitor.
   - Added `collMod` synchronization on startup so changing `RETENTION_DAYS` updates MongoDB's TTL index cleanly without `IndexOptionsConflict` crashes.
 - **What I Independently Verified:**
   - Verified the full incident lifecycle: 0 incidents after 2 failures, 1 `open` incident on the 3rd consecutive failure, counter increment on the 4th failure, `E11000` DB rejection on concurrent active inserts, and automatic resolution with a timeline note upon the first healthy check.
   - Caught and fixed **BUG-001** (Mongoose 8 recursive `.toJSON()` turning populated `incident.monitor` into `"[object Object]"`).
-- **Final Outcome:** Reliable background monitoring and incident automation loop with realistic 7-day seeded demo data.
+- **Final Outcome:** Reliable background monitoring and incident automation loop with duplicate-free database guarantees and Vercel-ready serverless API support.
 
 ---
 

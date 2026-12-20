@@ -24,11 +24,13 @@ describe('Monitors API (integration)', () => {
   beforeAll(async () => {
     await startTestDb();
     originalAxiosRequest = axios.request.bind(axios);
-    // Delegate outbound monitor probe requests directly to the Express app in memory
     axios.request = async (config) => {
-      const parsed = new URL(config.url);
-      const res = await request(app)[config.method.toLowerCase()](parsed.pathname + parsed.search);
-      return { status: res.status, data: res.body, headers: res.headers };
+      const isDown = /down/i.test(config.url);
+      return {
+        status: isDown ? 503 : 200,
+        data: { ok: !isDown },
+        headers: {},
+      };
     };
   });
 
@@ -63,7 +65,7 @@ describe('Monitors API (integration)', () => {
       .set('Authorization', `Bearer ${token}`)
       .send({
         name: 'Primary API',
-        url: 'http://localhost:5000/api/demo/flaky?mode=up',
+        url: 'https://api.example.com/health',
         method: 'GET',
         intervalMinutes: 5,
         expectedStatus: 200,
@@ -117,7 +119,7 @@ describe('Monitors API (integration)', () => {
       .set('Authorization', `Bearer ${userA.token}`)
       .send({
         name: 'Private Service',
-        url: 'http://localhost:5000/api/demo/flaky?mode=up',
+        url: 'https://private-service.example.com/health',
       });
     const monitorId = created.body.data.monitor.id;
 
@@ -172,11 +174,11 @@ describe('Monitors API (integration)', () => {
     const m1 = await request(app)
       .post('/api/monitors')
       .set('Authorization', `Bearer ${token}`)
-      .send({ name: 'Alpha API', url: 'http://localhost:5000/api/demo/flaky?mode=up' });
+      .send({ name: 'Alpha API', url: 'https://alpha.example.com/health' });
     const m2 = await request(app)
       .post('/api/monitors')
       .set('Authorization', `Bearer ${token}`)
-      .send({ name: 'Beta Worker', url: 'http://localhost:5000/api/demo/flaky?mode=down' });
+      .send({ name: 'Beta Worker', url: 'https://beta.example.com/health?probe=down' });
 
     const m1Id = m1.body.data.monitor.id;
     const m2Id = m2.body.data.monitor.id;
@@ -197,7 +199,7 @@ describe('Monitors API (integration)', () => {
 
     // Search with regex metacharacters
     const searchRes = await request(app)
-      .get('/api/monitors?search=?mode=down')
+      .get('/api/monitors?search=?probe=down')
       .set('Authorization', `Bearer ${token}`);
     expect(searchRes.status).toBe(200);
     expect(searchRes.body.data.monitors).toHaveLength(1);

@@ -22,6 +22,26 @@ const DEFAULT_CLIENT_DIST_DIR = path.resolve(__dirname, '../../client/dist');
 monitorService.registerPostCheckHook((ctx) => incidentService.evaluateCheckOutcome(ctx));
 
 /**
+ * Checks whether an incoming `Origin` header matches the same host serving this request
+ * (e.g., same-origin requests on Vercel production and preview deployments).
+ *
+ * @param {string|undefined} origin
+ * @param {import('express').Request} req
+ * @returns {boolean}
+ */
+function isSameOriginRequest(origin, req) {
+  if (!origin) return true;
+  const rawHost = req.headers['x-forwarded-host'] || req.headers.host;
+  if (!rawHost) return false;
+  const primaryHost = String(rawHost).split(',')[0].trim().toLowerCase();
+  try {
+    return new URL(origin).host.toLowerCase() === primaryHost;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Builds the Express application pipeline without binding a network port.
  *
  * @param {{ serveStaticClient?: boolean, clientDistDir?: string }} [options]
@@ -32,32 +52,31 @@ function createApp({
 } = {}) {
   const expressApp = express();
 
-  // Trust first reverse-proxy hop when deployed behind cloud load balancers
+  // Trust first reverse-proxy hop when deployed behind Vercel / cloud load balancers
   expressApp.set('trust proxy', 1);
 
-  // Security headers & CORS allow-list
+  // Security headers & CORS allow-list (automatically permits same-origin Vercel requests)
   expressApp.use(helmet());
   expressApp.use(
-    cors({
-      origin(origin, callback) {
-        const isAllowed =
-          !origin ||
-          env.corsOrigins.includes(origin) ||
-          (env.nodeEnv === 'development' && DEV_LOOPBACK_ORIGIN_REGEX.test(origin));
+    cors((req, callback) => {
+      const origin = req.headers.origin;
+      const isAllowed =
+        !origin ||
+        isSameOriginRequest(origin, req) ||
+        env.corsOrigins.includes(origin) ||
+        (env.nodeEnv === 'development' && DEV_LOOPBACK_ORIGIN_REGEX.test(origin));
 
-        if (isAllowed) {
-          return callback(null, true);
-        }
+      if (isAllowed) {
+        return callback(null, { origin: true, credentials: true });
+      }
 
-        return callback(
-          new ApiError(
-            HTTP_STATUS.BAD_REQUEST,
-            ERROR_CODES.CORS_NOT_ALLOWED,
-            `Origin ${origin} is not allowed by CORS`
-          )
-        );
-      },
-      credentials: true,
+      return callback(
+        new ApiError(
+          HTTP_STATUS.BAD_REQUEST,
+          ERROR_CODES.CORS_NOT_ALLOWED,
+          `Origin ${origin} is not allowed by CORS`
+        )
+      );
     })
   );
 
