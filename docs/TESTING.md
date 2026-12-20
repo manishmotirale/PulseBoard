@@ -6,7 +6,7 @@
 
 Run: `npm run test:coverage --workspace=server`
 
-- **Suites:** `8 / 8` passed (`70 / 70` tests)
+- **Suites:** `8 / 8` passed (`71 / 71` tests)
 - **Overall Coverage (targeted modules):** `91.61%` statements | `95.00%` functions | `91.73%` lines
 - **Services Coverage (`server/src/services/`):** **`95.28%` statements | `98.33%` functions | `95.69%` lines** (exceeds 80% target)
   - `alertService.js`: `100%` stmts / `100%` lines

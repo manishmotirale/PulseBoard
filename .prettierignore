@@ -1,5 +1,6 @@
 node_modules/
 .data/
+.code0/
 client/dist/
 coverage/
 server/coverage/

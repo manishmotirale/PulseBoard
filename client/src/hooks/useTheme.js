@@ -5,7 +5,6 @@ const FALLBACK_THEME = {
   theme: 'light',
   isDark: false,
   toggleTheme: () => {},
-  setTheme: () => {},
 };
 
 export function useTheme() {

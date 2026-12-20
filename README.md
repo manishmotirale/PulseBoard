@@ -101,7 +101,8 @@ pulseboard/
 ├── .github/                  # CI, E2E/screenshots workflows, Dependabot, PR template
 ├── .husky/                   # pre-commit (lint-staged) & commit-msg (commitlint)
 ├── client/                   # React 18 + Vite + Tailwind SPA + non-root Nginx Dockerfile
-│   ├── public/favicon.svg    # Vector PulseBoard browser tab / bookmark icon
+│   ├── public/               # favicon.svg & _redirects (Netlify / Cloudflare / Render SPA routing)
+│   ├── vercel.json           # Zero-config Vercel SPA deep-link rewrite rules
 │   └── src/
 │       ├── api/              # Axios client (JWT + 401 interceptors), monitors, incidents, status
 │       ├── components/       # ui/ (BrandLogo, ThemeToggle, ...), layout/ (Sidebar), monitors/, incidents/
@@ -113,14 +114,15 @@ pulseboard/
 │   │   ├── models/           # User, Monitor, Check (TTL), Incident (partial unique)
 │   │   ├── routes/ controllers/ validators/ middleware/ jobs/ utils/
 │   │   ├── services/         # auth, monitor (+ CSV export), checker, incident, alert, stats (+ public status)
-│   │   ├── app.js            # Express pipeline (no listen)
+│   │   ├── app.js            # Express pipeline + optional SERVE_STATIC_CLIENT SPA hosting
 │   │   └── server.js         # Bootstrap + graceful shutdown
-│   ├── scripts/seed.js       # Idempotent demo dataset generator
+│   ├── scripts/seed.js       # Idempotent demo dataset generator (supports SEED_BASE_API_URL)
 │   └── tests/                # unit/ & integration/ (Jest + Supertest + in-memory Mongo)
 ├── e2e/                      # Playwright smoke test
-├── scripts/                  # Cross-platform setup, dev, e2e, and screenshot runners
+├── scripts/                  # Cross-platform setup, dev, stackHelper, e2e, and screenshot runners
 ├── docs/                     # SVG logo, screenshots, Architecture, API, Testing, Bugs, Code0, Viva, Deployment
 ├── docker-compose.yml        # mongo + server + client with healthchecks
+├── render.yaml               # One-click Render Blueprint for full-stack cloud deployment
 └── requests.http             # VS Code REST Client collection (23 endpoints / 26 requests)
 ```
 
@@ -180,9 +182,9 @@ Open **http://localhost:8080** (Nginx serves the React SPA and proxies `/api/` t
 ```bash
 npm run format:check
 npm run lint
-npm run test:coverage --workspace=server   # 8 suites, 70 Jest + Supertest tests (95.28% services coverage)
+npm run test:coverage --workspace=server   # 8 suites, 71 Jest + Supertest tests (95.28% services coverage)
 npm run test:client                        # 6 suites, 20 Vitest + RTL + MSW tests
-npm run build                              # Production Vite build
+npm run build                              # Vendor-split production Vite build (0 warnings)
 npm run test:e2e                           # Auto-starts dev stack if needed & runs Playwright smoke test
 ```
 
@@ -240,7 +242,7 @@ I used the **Code0 VS Code extension** as a structured pair-programmer rather th
 | 2   | **Error Pipeline & JWT Auth**             | Built 8-branch central `errorHandler.js`, Zod `validate()` middleware, Pino redaction, `app.js`/`server.js` split, and timing-safe login.             | Tested `200/201/400/401/404/409/422/429` responses + DB bcrypt hash persistence.                                                         | Uniform API envelopes and clean controller/service separation.    |
 | 3   | **SSRF Guard, Checker & CSV/Status APIs** | Built IPv4/IPv6/cloud-metadata/DNS/redirect SSRF checks, batched `$group` uptime aggregation, formula-safe CSV export, and `/api/status/:userId`.     | Verified blocking of `169.254.169.254`, `[::1]`, private DNS mocks, CSV escaping (`'=CMD()`), public field sanitization, and `p95` math. | Defense-in-depth probing, telemetry export, and shareable status. |
 | 4   | **Incident State Machine & Scheduler**    | Added MongoDB partial unique index, `collMod` TTL sync, fault-isolated Slack/Discord webhook alerts, and `node-cron` + `p-limit`.                     | Tested threshold open/auto-resolve, `E11000` race guard, webhook errors, and fixed **BUG-001**.                                          | Reliable background automation preventing duplicate incidents.    |
-| 5   | **Sidebar UI, Dark Mode & Full Testing**  | Built custom SVG brand logo, collapsible telemetry sidebar, dark mode, 8 Jest suites (70 tests), 6 Vitest + MSW suites (20 tests), & embedded DB fix. | Achieved `95.28%` coverage on `services/`, `20/20` client tests, `1/1` Playwright E2E; fixed **BUG-002** through **BUG-008**.            | Zero-friction local startup and regression-tested full-stack app. |
+| 5   | **Sidebar UI, Dark Mode & Full Testing**  | Built custom SVG brand logo, collapsible telemetry sidebar, dark mode, 8 Jest suites (71 tests), 6 Vitest + MSW suites (20 tests), & embedded DB fix. | Achieved `95.28%` coverage on `services/`, `20/20` client tests, `1/1` Playwright E2E; fixed **BUG-002** through **BUG-008**.            | Zero-friction local startup and regression-tested full-stack app. |
 
 See the full engineering log in [docs/CODE0_USAGE.md](./docs/CODE0_USAGE.md).
 
@@ -255,7 +257,7 @@ See the full engineering log in [docs/CODE0_USAGE.md](./docs/CODE0_USAGE.md).
 - [docs/KNOWN_LIMITATIONS.md](./docs/KNOWN_LIMITATIONS.md) — Honest limitations & production scaling roadmap
 - [docs/CODE0_USAGE.md](./docs/CODE0_USAGE.md) — Detailed Code0 pair-programming log
 - [docs/VIVA_NOTES.md](./docs/VIVA_NOTES.md) — Interview Q&A preparation guide
-- [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) — Docker Compose VPS & Atlas/Render/Vercel guides
+- [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) — Docker Compose VPS, Split Cloud (Atlas/Render/Vercel), & Single-Service `render.yaml` guides
 - [docs/REQUIREMENTS_TRACEABILITY.md](./docs/REQUIREMENTS_TRACEABILITY.md) — Spec-to-code mapping matrix
 - [requests.http](./requests.http) — Runnable VS Code REST Client collection (`23` endpoints / `26` requests)
 

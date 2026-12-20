@@ -6,8 +6,9 @@ PulseBoard is a full-stack MERN (MongoDB, Express.js, React.js, Node.js) uptime 
 
 ```mermaid
 flowchart LR
-  Browser["React 18 SPA (client/)"] -->|"REST JSON + Bearer JWT"| API["Express 4 API (server/)"]
-  API -->|"Mongoose 8"| Mongo[("MongoDB")]
+  Browser["React 18 SPA + Dark Mode (client/)"] -->|"REST JSON / CSV + Bearer JWT"| API["Express 4 API (server/)"]
+  PublicViewer["Public Status Viewer (/status/:userId)"] -->|"Read-Only GET /api/status/:userId"| API
+  API -->|"Mongoose 8"| Mongo[("MongoDB 7")]
   Cron["node-cron Scheduler (1m tick)"] -->|"p-limit(10)"| Checker["checkerService + ssrfGuard"]
   Checker -->|"HTTP GET/HEAD"| Targets["Monitored Targets & /api/demo/flaky"]
   Checker -->|"Save Check & Update Monitor"| Mongo
@@ -25,7 +26,7 @@ Every feature on the backend strictly follows a four-layer separation of concern
 3. **Services (`server/src/services/`)**: Implement pure domain logic (password hashing, SSRF validation, HTTP probing, incident threshold transitions, webhook dispatch, percentile calculations). **No `req` or `res` HTTP objects enter services.**
 4. **Models (`server/src/models/`)**: Define Mongoose schemas, indexes (compound query indexes, TTL retention index, partial unique active-incident index), and document timestamps.
 
-Separating `server/src/app.js` (Express wiring without `app.listen`) from `server/src/server.js` (DB bootstrap, scheduler startup, HTTP listen, and `SIGINT`/`SIGTERM` graceful shutdown) lets Supertest exercise the API in-memory during automated tests without port collisions or background timers leaking.
+Separating `server/src/app.js` (Express wiring + optional `SERVE_STATIC_CLIENT` SPA hosting without `app.listen`) from `server/src/server.js` (DB bootstrap with automatic local dev embedded MongoDB fallback, TTL index sync, scheduler startup, HTTP listen, and `SIGINT`/`SIGTERM` graceful shutdown) lets Supertest exercise the API in-memory during automated tests without port collisions or background timers leaking.
 
 ## 3. Dependency Justification (Every Library Explained)
 

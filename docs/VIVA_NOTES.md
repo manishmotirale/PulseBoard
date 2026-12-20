@@ -77,7 +77,7 @@ Use these concise talking points to explain every design decision confidently wi
 
 ## 3. Quick Numbers to Remember
 
-- **Backend tests:** `8 / 8` suites, `70 / 70` tests, **`95.28%` service statement coverage** (`95.69%` lines).
+- **Backend tests:** `8 / 8` suites, `71 / 71` tests, **`95.28%` service statement coverage** (`95.69%` lines).
 - **Frontend tests:** `6 / 6` suites, `20 / 20` tests (Vitest + RTL + MSW).
 - **Rate limits:** `100 req / 15m` general API, `10 req / 15m` auth endpoints.
 - **Scheduler concurrency:** `p-limit(10)`, `1m` cron tick, `1.5s` jitter tolerance, `isTickRunning` overlap guard.

@@ -15,6 +15,7 @@
   "scripts": {
     "setup": "node scripts/setup.js",
     "dev": "node scripts/dev.js",
+    "start": "npm start --workspace=server",
     "test": "npm run test:server && npm run test:client",
     "test:server": "npm test --workspace=server",
     "test:client": "npm test --workspace=client",
@@ -28,7 +29,7 @@
     "screenshots": "node scripts/screenshots.js",
     "docker:up": "docker compose up --build -d",
     "docker:down": "docker compose down",
-    "prepare": "husky"
+    "prepare": "node -e \"import('husky').then((m) => m.default()).catch(() => {})\""
   },
   "lint-staged": {
     "*.{js,jsx,mjs,cjs}": [
