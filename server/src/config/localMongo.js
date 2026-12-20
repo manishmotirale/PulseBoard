@@ -97,7 +97,7 @@ function extractDbName(uri) {
 
 /**
  * Starts a local embedded MongoDB server (backed by WiredTiger persistence in `.data/mongodb`)
- * when local `mongod` / Docker is not running during development.
+ * when a local `mongod` service is not running during development.
  *
  * @param {string} targetUri
  * @returns {Promise<string>} Reachable MongoDB connection URI

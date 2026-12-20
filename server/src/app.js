@@ -32,7 +32,7 @@ function createApp({
 } = {}) {
   const expressApp = express();
 
-  // Trust first reverse-proxy hop when deployed behind Nginx / cloud load balancers
+  // Trust first reverse-proxy hop when deployed behind cloud load balancers
   expressApp.set('trust proxy', 1);
 
   // Security headers & CORS allow-list

@@ -1,105 +1,80 @@
 # AI Development Experience — Using Code0 in VS Code
 
-This document records how the **Code0 VS Code extension** was used as a pair-programming assistant while building **PulseBoard**, what was independently verified at every phase, and how full technical ownership was maintained throughout.
+This document records how the **[Code0 VS Code Extension (`frigga.code0`)](https://marketplace.visualstudio.com/items?itemName=frigga.code0)** was used during the development of **PulseBoard**, how each AI-assisted task was independently verified, and the final engineering outcome across **5 specific MERN development activities**.
 
 ---
 
 ## How I Worked With Code0 (Methodology)
 
-1. **Small, reviewable phases:** Instead of generating the entire project in one giant prompt, work was split into 8 sequential phases (Phase 0 through Phase 7) on dedicated feature branches (`chore/`, `feat/`, `test/`, `ci/`, `docs/`).
-2. **Human-in-the-loop verification:** After every phase, I reviewed the architecture, checked every trade-off, ran automated tests or scripts locally, and committed with Conventional Commits (`husky` + `lint-staged` + `commitlint`).
-3. **Strict guardrails:** Zero unapproved libraries, strict `route -> controller -> service -> model` layering, fail-fast Zod env validation, `no-console: "error"`, and real-only bug logging in [`docs/BUGS_FIXED.md`](./BUGS_FIXED.md).
+1. **Incremental, explainable phases:** Rather than generating an opaque codebase in a single prompt, I worked incrementally across focused feature branches (`chore/`, `feat/`, `test/`, `fix/`, `refactor/`) so every file stayed simple, readable, and easy to explain in an interview.
+2. **Strict MERN architecture guardrails:** Enforced `route -> controller -> service -> model` separation on the Node.js/Express backend, Mongoose schema validation and database indexes on MongoDB, accessible React Hook Form + Zod forms on the React frontend, `no-console: "error"`, and zero committed secrets.
+3. **Independent verification before every commit:** Every Code0-assisted module was verified with automated tests (`Jest`, `Supertest`, `mongodb-memory-server`, `Vitest`, `React Testing Library`, `MSW`, `Playwright`) and live browser/API execution. Real bugs caught during verification were documented in [`docs/BUGS_FIXED.md`](./BUGS_FIXED.md) (`BUG-001`–`BUG-007`).
 
 ---
 
-## Summary of 5 Key Code0-Assisted Tasks
+## 5 Specific Development Activities Performed Using Code0
 
-| #   | Development Activity                              | How Code0 Helped                                                                                                                                                                     | Independently Verified                                                                                                 | Outcome                                                     |
-| --- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| 1   | **Monorepo & Fail-Fast Env Validation** (Phase 0) | Set up npm workspaces, ESLint/Prettier/Husky/commitlint, and Zod `env.js` with explicit `booleanString()` parser avoiding `Boolean("false") === true`.                               | Ran `npm run setup`, `lint`, `format:check`, invalid/valid `commitlint`, and negative `parseEnv()` checks.             | Clean, gated monorepo that fails fast on bad config.        |
-| 2   | **Error Pipeline & JWT Auth** (Phase 1)           | Built 8-branch central `errorHandler.js`, Zod `validate()` middleware, Pino log redaction, `app.js`/`server.js` split, and timing-safe bcrypt login.                                 | Exercised `/api/health` and `/api/auth/*` (`200/201/400/401/404/409/422/429`) against `mongodb-memory-server`.         | Uniform API envelopes & zero business logic in controllers. |
-| 3   | **SSRF Guard & Health Checker** (Phase 2)         | Implemented `ssrfGuard.js` (IPv4/IPv6/cloud metadata/DNS/redirect hop checks), `checkerService.js`, and single-query `$group` 24h uptime aggregation.                                | Tested `ftp://`, `file://`, `169.254.169.254`, `[::1]`, private DNS records, timeout/refused errors, and `p95` math.   | Defense-in-depth probing with clear error classification.   |
-| 4   | **Incident State Machine & Scheduler** (Phase 3)  | Designed MongoDB partial unique index preventing duplicate active incidents, `collMod` TTL index sync, fault-isolated Slack/Discord webhooks, and `node-cron` + `p-limit` scheduler. | Verified threshold transitions, `E11000` race rejection, webhook error swallowing, and seeded dashboard summary.       | Reliable background automation; caught & fixed **BUG-001**. |
-| 5   | **Automated Testing & Debugging** (Phase 5)       | Built 8 Jest + Supertest suites (`mongodb-memory-server`) and 6 Vitest + RTL + MSW suites (`onUnhandledRequest: 'error'`).                                                           | Ran coverage (`95.28%` on `services/`, `71/71` pass) and Vitest (`20/20` pass); fixed **BUG-002** through **BUG-008**. | High-confidence automated tests preventing regressions.     |
+### Activity 1: Monorepo Architecture, Quality Gates & Fail-Fast Zod Environment Validation
 
-_(Full phase-by-phase notes including Phase 4 React Frontend and Phase 6 Docker/CI/Playwright follow below.)_
+- **What We Built:** npm workspaces monorepo (`server` + `client`), unified ESLint v9 Flat Config, Prettier, Husky + `lint-staged` + `commitlint`, cross-platform Node runner scripts (`scripts/setup.js`, `scripts/dev.js`), and fail-fast startup environment validation (`server/src/config/env.js`).
+- **How Code0 Helped:**
+  - Scaffolded workspace scripts using Node's built-in `child_process.spawn` and `node --watch-path=src` so we didn't need extra packages like `concurrently` or `nodemon`.
+  - Helped design `server/src/config/env.js` with an explicit `booleanString()` Zod parser instead of `z.coerce.boolean()`, preventing the classic JavaScript pitfall where `Boolean("false") === true` (critical for `ALLOW_PRIVATE_TARGETS=false` in production).
+- **What I Independently Verified:**
+  - Ran `npm run setup` and confirmed `server/.env` and `client/.env` were created without overwriting existing files.
+  - Tested `parseEnv()` directly with missing `JWT_SECRET`, invalid URLs, and `"false"` boolean strings to confirm fail-fast startup errors and accurate boolean parsing.
+  - Verified `npm run lint`, `npm run format:check`, and `commitlint` rejection of non-conventional commit messages.
+- **Final Outcome:** Clean, maintainable MERN project foundation where misconfigured environments fail immediately with clear messages and every commit passes automated lint and formatting checks.
 
 ---
 
-## Detailed Phase-by-Phase Log
+### Activity 2: Express Error-Handling Pipeline, Reusable Zod Validation & JWT Authentication
 
-### Activity 1 (Phase 0): Monorepo Architecture, Quality Gates & Fail-Fast Env Validation
-
-- **Development Task:** Set up a clean npm workspaces monorepo (`server` + `client`), configure unified linting/formatting/commit hooks (ESLint v9 Flat Config, Prettier, Husky, `lint-staged`, `commitlint`), and build fail-fast startup environment validation (`server/src/config/env.js`).
+- **What We Built:** Express 4 application pipeline (`server/src/app.js` + `server/src/server.js`), Pino structured logger with credential redaction, MongoDB connection lifecycle (`db.js`), reusable `validate()` middleware, 8-branch central `errorHandler.js`, rate limiters (`100/15m` general, `10/15m` auth), `User` Mongoose model, and JWT auth endpoints (`/api/auth/register`, `/api/auth/login`, `/api/auth/me`).
 - **How Code0 Helped:**
-  - Scaffolded npm workspaces and cross-platform Node helper scripts (`scripts/setup.js`, `scripts/dev.js`) using built-in `node:child_process` and `node --watch` instead of adding `concurrently` or `nodemon`.
-  - Configured root `eslint.config.mjs` enforcing `no-console: "error"` on app code while handling Node/Jest globals on `server/` and React/Vitest globals on `client/`.
-  - Drafted `server/src/config/env.js` with Zod validation and a custom `booleanString()` parser so `"false"` never coerces to `true` (critical for `ALLOW_PRIVATE_TARGETS=false` in production).
+  - Consolidated `ApiError`, malformed JSON `SyntaxError`, `ZodError`, Mongoose `ValidationError`, `CastError`, MongoDB `E11000` duplicate-key errors, JWT errors, and unexpected `500` errors into one uniform JSON error envelope.
+  - Separated `app.js` (no network port listen) from `server.js` (DB bootstrap, scheduler start, graceful `SIGINT`/`SIGTERM` shutdown) so Supertest can test all Express routes in-memory.
+  - Implemented `select: false` on `passwordHash` and a precomputed dummy bcrypt hash check when an email isn't found during login to mitigate user-enumeration timing leaks.
 - **What I Independently Verified:**
-  - Ran `npm run setup`, re-ran `node scripts/setup.js --env-only` to confirm existing `.env` files were preserved, tested `parseEnv()` with missing secrets and `"false"` booleans, and tested `commitlint` rejection/acceptance.
-- **Final Outcome:** Reproducible monorepo skeleton where bad configs fail fast at boot and every commit enforces lint, formatting, and Conventional Commits.
+  - Tested every auth route and HTTP status code (`200`, `201`, `400`, `401`, `404`, `409`, `422`, `429`) via Supertest against `mongodb-memory-server`.
+  - Queried MongoDB directly in `auth.test.js` to confirm passwords are stored as `$2a$10$...` bcrypt hashes and never returned in API responses or Pino logs.
+- **Final Outcome:** Secure, predictable Express REST foundation with thin HTTP controllers and pure domain services.
 
-### Activity 2 (Phase 1): Express Error-Handling Pipeline, Reusable Zod Middleware & JWT Authentication
+---
 
-- **Development Task:** Build the core Express 4 backend foundation (`app.js` / `server.js` split, Pino structured logger, MongoDB lifecycle, reusable Zod `validate()` middleware, central `errorHandler`, rate limiters, `User` model, and JWT auth endpoints).
+### Activity 3: SSRF-Protected Health Checker, Monitors CRUD & Batched MongoDB Aggregations
+
+- **What We Built:** `Monitor` and `Check` Mongoose models (with compound and TTL retention indexes), `ssrfGuard.js`, `checkerService.js`, `statsService.js`, `/api/monitors` CRUD + actions (`pause`, `resume`, `check`, `checks`, `checks/export`, `stats`), `/api/status/:userId`, and `/api/demo/flaky`.
 - **How Code0 Helped:**
-  - Mapped eight error types (`ApiError`, malformed JSON, `ZodError`, Mongoose `ValidationError`, `CastError`, duplicate key `11000`, JWT errors, unexpected `500`) to one uniform JSON envelope.
-  - Added `select: false` on `passwordHash`, `toJSON` cleanup, and dummy bcrypt hash comparison during login to equalize response timing.
-  - Separated `app.js` (no listen) from `server.js` (DB connect, listen, `SIGINT`/`SIGTERM` graceful shutdown).
+  - Built defense-in-depth SSRF validation (`ssrfGuard.js`) blocking non-HTTP(S) protocols, embedded credentials, `localhost`, RFC 1918 private IPv4 ranges, link-local cloud metadata (`169.254.169.254`), IPv6 loopback/private/IPv4-mapped addresses, private DNS resolutions, and unsafe redirect hops (`beforeRedirect`).
+  - Wrote a single batched MongoDB `$match` + `$group` aggregation (`computeUptimeMapForMonitors`) to calculate 24h uptime across monitor lists without N+1 queries, plus RFC 4180 CSV export with formula-injection escaping.
 - **What I Independently Verified:**
-  - Verified every endpoint and status code (`200`, `201`, `400`, `401`, `404`, `409`, `422`, `429`) against `mongodb-memory-server` + Supertest and checked Pino log redaction of `authorization` and `password`.
-- **Final Outcome:** Predictable, secure HTTP and authentication foundation with thin controllers and pure services.
+  - Tested `ssrfGuard` against `ftp://`, `file://`, `169.254.169.254`, `[::1]`, `::ffff:127.0.0.1`, and mocked private DNS records (catching and fixing **BUG-002** on whitespace inside bracketed IPv6 hostnames).
+  - Verified strict per-owner isolation (User B receives `404`, never `403`, on User A's monitor), cascade deletion of `Check` and `Incident` documents, nearest-rank `p95` latency math, and sanitized public status output.
+- **Final Outcome:** Production-grade monitor management and latency analytics pipeline backed by efficient MongoDB indexes and aggregations.
 
-### Activity 3 (Phase 2): SSRF-Protected Health Checker, Monitors CRUD & Batched Uptime Aggregation
+---
 
-- **Development Task:** Implement `Monitor` and `Check` models (compound + TTL indexes), `ssrfGuard`, `checkerService`, `statsService`, `/api/monitors` CRUD + actions, and `/api/demo/flaky`.
+### Activity 4: Incident State Machine, Partial Unique Index Race Safety & Cron Scheduler
+
+- **What We Built:** `Incident` Mongoose model, threshold-based incident state machine (`incidentService.js`), fault-isolated alerting (`alertService.js`), 1-minute `node-cron` + `p-limit(10)` background scheduler (`scheduler.js`), dynamic MongoDB TTL sync (`ensureCheckRetentionIndex`), `/api/dashboard/summary`, and idempotent `seed.js`.
 - **How Code0 Helped:**
-  - Built `ssrfGuard.js` handling protocol restrictions, bracketed IPv6, IPv4-mapped IPv6, RFC 1918 private ranges, cloud metadata (`169.254.169.254`), DNS A/AAAA checks, and Axios `beforeRedirect` hop validation.
-  - Classified probe failures into readable reasons (`Timeout`, `DNS lookup failed`, `Connection refused`, `Too many redirects`, `TLS certificate error`, `Wrong status code`).
-  - Avoided N+1 queries with a single `$match` + `$group` MongoDB aggregation in `computeUptimeMapForMonitors()`.
+  - Designed a MongoDB **partial unique index** on `{ monitor: 1 }` where `status: { $in: ['open', 'acknowledged'] }` paired with `E11000` race handling so concurrent manual and scheduled checks can never open duplicate active incidents for the same monitor.
+  - Added `collMod` synchronization on startup so changing `RETENTION_DAYS` updates MongoDB's TTL index cleanly without `IndexOptionsConflict` crashes.
 - **What I Independently Verified:**
-  - Tested SSRF blocking across all restricted schemes/IPs/DNS mocks, checked nearest-rank `p95` math on a 20-element array, confirmed tenant `404` isolation, regex-escaped search, and cascade delete.
-- **Final Outcome:** Complete monitor lifecycle, telemetry pipeline, and SSRF defense ready for scheduled automation.
+  - Verified the full incident lifecycle: 0 incidents after 2 failures, 1 `open` incident on the 3rd consecutive failure, counter increment on the 4th failure, `E11000` DB rejection on concurrent active inserts, and automatic resolution with a timeline note upon the first healthy check.
+  - Caught and fixed **BUG-001** (Mongoose 8 recursive `.toJSON()` turning populated `incident.monitor` into `"[object Object]"`).
+- **Final Outcome:** Reliable background monitoring and incident automation loop with realistic 7-day seeded demo data.
 
-### Activity 4 (Phase 3): Incident State Machine, Partial Unique Index Race Safety & Background Scheduler
+---
 
-- **Development Task:** Build `Incident` model + state machine (`incidentService`), fault-isolated alerting (`alertService`), `node-cron` + `p-limit` scheduler, dynamic TTL sync (`ensureCheckRetentionIndex`), `/api/dashboard/summary`, and `server/scripts/seed.js`.
+### Activity 5: React Frontend Dashboard, Automated Test Suites & Real-World Debugging
+
+- **What We Built:** React 18 + Vite + Tailwind CSS SPA (`client/`) with custom vector `BrandLogo`, collapsible telemetry `Sidebar`, light/dark mode (`ThemeContext`), Axios JWT & `401` interceptors, React Hook Form + Zod validation, Recharts latency charts, all 8 pages, plus 8 Jest backend suites (`71` tests), 6 Vitest + MSW frontend suites (`20` tests), and 1 Playwright E2E smoke test.
 - **How Code0 Helped:**
-  - Enforced a MongoDB partial unique index on `{ monitor: 1 }` where `status in ['open', 'acknowledged']` plus `E11000` handling to guarantee zero duplicate active incidents under race conditions.
-  - Implemented `scheduler.js` with `isTickRunning` overlap guard, `p-limit(10)` concurrency cap, 1.5s tick jitter tolerance, `Promise.allSettled` error isolation, and graceful shutdown waiting for in-flight ticks.
-  - Added `collMod` TTL index synchronization so changing `RETENTION_DAYS` updates `expireAfterSeconds` cleanly.
+  - Decoupled Axios `401` responses from React Router via an event subscription in `storage.js` (skipping `/auth/login` and `/auth/register` so bad credentials show inline errors instead of triggering a logout loop).
+  - Assisted in writing comprehensive unit, integration, component, and E2E tests and isolating platform edge cases.
 - **What I Independently Verified:**
-  - Verified threshold opening (0 at 2 fails, 1 at 3 fails, updated at 4 fails), direct `E11000` DB rejection, auto-resolution, Slack/Discord payload compatibility + error swallowing, and seeded dashboard counts. Caught and fixed **BUG-001** (Mongoose recursive `.toJSON()` on populated `incident.monitor`).
-- **Final Outcome:** End-to-end backend automation loop with realistic 7-day seeded demo telemetry.
-
-### Activity 5 (Phase 4): React 18 Frontend, Axios 401 Interceptors & Live-Polling Dashboard
-
-- **Development Task:** Build the React 18 + Vite + Tailwind CSS SPA (`client/`) with Axios interceptors, `AuthContext`, `ErrorBoundary`, TanStack Query 30s polling, reusable UI components, and all required pages.
-- **How Code0 Helped:**
-  - Decoupled Axios `401` logout from React Router via `subscribeUnauthorized()`, exempting `/auth/login` and `/auth/register` to prevent login error loops.
-  - Built accessible forms with React Hook Form + Zod and backend `422` field error mapping (`aria-invalid` / `aria-describedby`).
-  - Wired centralized TanStack Query cache invalidation across `['monitors']`, `['dashboard']`, and `['incidents']`.
-- **What I Independently Verified:**
-  - Ran `npm run build`, `npm run lint`, and `npm run format:check`, and traced token persistence, session bootstrap, and `401` redirect flows.
-- **Final Outcome:** Responsive, accessible SPA connected to every backend API endpoint.
-
-### Activity 6 (Phase 5): Automated Test Suites (Jest + Supertest + Vitest + MSW) & Real Bug Fixes
-
-- **Development Task:** Build backend unit/integration suites with coverage reporting, frontend component tests with MSW network interception, and the manual testing checklist (`docs/TESTING.md`).
-- **How Code0 Helped:**
-  - Generated 8 Jest suites (71 tests) and 6 Vitest + RTL + MSW suites (20 tests) testing database constraints, SSRF rules, incident transitions, CSV export, public status pages, single-service static SPA serving, sidebar navigation, dark mode, and UI states.
-  - Helped isolate and fix **BUG-002** (`normalizeHostname()` whitespace inside brackets), **BUG-003** (Node 26 experimental `localStorage` shadowing `jsdom`), **BUG-006** (Jest `ALLOW_PRIVATE_TARGETS` initialization in CI without `.env`), and **BUG-008** (embedded persistent dev MongoDB fallback + WiredTiger `fsync` shutdown flush + unique `useId()` SVG gradients).
-- **What I Independently Verified:**
-  - Ran `npm run test:coverage --workspace=server` (`95.28%` services coverage, `71/71` tests passing even with `.env` absent) and `npm run test:client` (`20/20` passing).
-- **Final Outcome:** Strong automated regression safety across backend, DB indexes, security guards, and React components.
-
-### Activity 7 (Phase 6): Multi-Stage Non-Root Docker Compose, GitHub Actions CI & Playwright E2E
-
-- **Development Task:** Containerize the stack (`mongo` + `server` + `client`/Nginx), add GitHub Actions workflows (`ci.yml`, `e2e-screenshots.yml`), Dependabot, PR template, and Playwright smoke test + screenshot automation.
-- **How Code0 Helped:**
-  - Authored multi-stage non-root Dockerfiles (`USER node`, `nginxinc/nginx-unprivileged`), Nginx `/api/` reverse proxy + SPA fallback, `depends_on: condition: service_healthy`, and CI/E2E workflows with artifact uploads and guaranteed teardown.
-  - Diagnosed and fixed **BUG-007** (`npm ci --ignore-scripts` skipping missing `husky` in Docker builds and copying nested `/app/server/node_modules/p-limit`).
-- **What I Independently Verified:**
-  - Ran `npm run screenshots` and `npm run test:e2e` locally against a live MongoDB + Express + Vite stack (`1/1` Playwright smoke test passed and 4 PNG screenshots captured into `docs/screenshots/`).
-  - Verified both GitHub Actions workflows (**`CI`** and **`E2E Smoke Test & Screenshots`**) completed with **`success`** on `main`, confirming `docker compose up --build -d --wait`, `seed.js`, Playwright smoke tests, and Docker image builds all pass end-to-end.
-- **Final Outcome:** Reproducible container orchestration and green GitHub Actions CI/E2E pipelines.
+  - Ran `npm run test:coverage --workspace=server` (`8/8` suites, `71/71` tests, `95.28%` `services/` statement coverage), `npm run test:client` (`6/6` suites, `20/20` tests), `npm run build` (`0` warnings with split vendor chunks), and `npm run test:e2e` (`1/1` Chromium smoke test).
+  - Identified, fixed, and verified **BUG-003** (Node 26 `localStorage` shim), **BUG-004** (`node --watch-path=src` & local `proxy: false`), **BUG-005** (Windows NTFS case collision), **BUG-006** (CI test env bootstrap without `.env`), and **BUG-007** (local dev persistent MongoDB fallback with WiredTiger `fsync` flush & unique React `useId()` SVG gradients).
+- **Final Outcome:** Complete, user-friendly, thoroughly tested MERN stack application ready for live demonstration and cloud deployment.

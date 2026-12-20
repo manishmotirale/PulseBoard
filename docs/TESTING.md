@@ -35,7 +35,7 @@ Run: `npm run test:client`
 
 Run: `npm run test:e2e`
 
-- **Smoke Test (`e2e/smoke.spec.js`):** `1 / 1` passed (`login -> create monitor -> check now -> see it on dashboard`) — verified locally against live stack and green in GitHub Actions **`E2E Smoke Test & Screenshots`** (`docker compose up --build -d --wait` + `seed.js`).
+- **Smoke Test (`e2e/smoke.spec.js`):** `1 / 1` passed (`login -> create monitor -> check now -> see it on dashboard`) — verified locally against the live Node/Express + MongoDB + React stack and automated in GitHub Actions (`e2e-screenshots.yml`).
 
 ---
 

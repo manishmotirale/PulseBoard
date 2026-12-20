@@ -32,4 +32,4 @@ PulseBoard is intentionally scoped for clarity, maintainability, and a timed int
    - _Limitation:_ `express-rate-limit` keeps counters in process memory, which resets on restart and isn't shared across multiple server replicas. Production multi-replica deployments should use a Redis store.
 
 9. **Embedded local dev MongoDB fallback is strictly for single-developer local convenience**
-   - _Limitation:_ When `NODE_ENV=development` and `127.0.0.1:27017` is unreachable, PulseBoard boots an embedded WiredTiger MongoDB instance stored in `.data/mongodb` so local evaluation works without Docker installed. Production deployments strictly disable this fallback and require a dedicated MongoDB replica set or MongoDB Atlas cluster.
+   - _Limitation:_ When `NODE_ENV=development` and no local `mongod` service is listening on `127.0.0.1:27017`, PulseBoard boots an embedded WiredTiger MongoDB instance stored in `.data/mongodb` so local setup works out of the box. Production deployments strictly disable this fallback and connect to MongoDB Atlas or a dedicated MongoDB server.

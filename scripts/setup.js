@@ -10,12 +10,12 @@ if (!envOnly) {
   execSync('npm install', { stdio: 'inherit', cwd: rootDir });
 }
 
-const envTargets = ['.', 'server', 'client'];
+const envTargets = ['server', 'client'];
 
 for (const relDir of envTargets) {
   const examplePath = path.join(rootDir, relDir, '.env.example');
   const targetPath = path.join(rootDir, relDir, '.env');
-  const label = relDir === '.' ? '.env' : `${relDir}/.env`;
+  const label = `${relDir}/.env`;
 
   if (!fs.existsSync(examplePath)) {
     continue;
