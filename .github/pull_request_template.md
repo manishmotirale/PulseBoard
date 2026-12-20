@@ -12,7 +12,7 @@
 - [ ] `fix`: Bug fix (logged in `docs/BUGS_FIXED.md` if encountered during dev)
 - [ ] `test`: Tests added or updated
 - [ ] `docs`: Documentation updates
-- [ ] `ci` / `chore`: Tooling, Docker, or CI workflow changes
+- [ ] `ci` / `chore`: Tooling or CI workflow changes
 
 ## Verification Checklist
 

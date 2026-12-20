@@ -62,8 +62,7 @@ Use these concise talking points to explain every design decision confidently wi
 - **BUG-004 (`node --watch` + proxy on local probes):** `node --watch` watched `node_modules/` and restarted mid-request; scoped to `--watch-path=src` and added `proxy: false` for local/private checks in `checkerService.js`.
 - **BUG-005 (Windows case collision on `authContext.js`):** Extracted context object to `authContextObject.js` to avoid NTFS collision with `AuthContext.jsx`.
 - **BUG-006 (CI missing `.env`):** Added Jest `setupFiles` (`tests/helpers/env.js`) and `isTest` fallback so `ALLOW_PRIVATE_TARGETS=true` loads before `app.js` in CI.
-- **BUG-007 (Docker `husky` & nested `server/node_modules`):** Added `--ignore-scripts` to Docker `npm ci` and copied `/app/server/node_modules` (`p-limit`) into the runtime image.
-- **BUG-008 (Local dev MongoDB fallback, WiredTiger `fsync`, & SVG `useId()`):** Added an embedded persistent WiredTiger fallback in `.data/mongodb` (dev-only) with `{ fsync: 1 }` before shutdown so seeded incidents survive `mongod` exit on Windows, and switched `BrandLogo.jsx` to React `useId()` so responsive headers never collide on SVG gradient IDs.
+- **BUG-007 (Local dev MongoDB fallback, WiredTiger `fsync`, & SVG `useId()`):** Added an embedded persistent WiredTiger fallback in `.data/mongodb` (dev-only) with `{ fsync: 1 }` before shutdown so seeded incidents survive `mongod` exit on Windows, and switched `BrandLogo.jsx` to React `useId()` so responsive headers never collide on SVG gradient IDs.
 
 ### Q: How would you scale PulseBoard for 10,000 users?
 

@@ -62,10 +62,6 @@ async function ensureRunningStack(label = 'stack') {
     };
   }
 
-  if (await isUrlReachable('http://localhost:8080')) {
-    return { baseUrl: 'http://localhost:8080', cleanup: async () => {} };
-  }
-
   if (
     (await isUrlReachable('http://localhost:5173')) &&
     (await isUrlReachable('http://localhost:5000/api/health'))
