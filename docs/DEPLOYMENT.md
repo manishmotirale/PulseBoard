@@ -53,7 +53,11 @@ Click **Deploy**.
 
 ## Post-Deploy Verification
 
-1. Visit `https://<your-project>.vercel.app/api/health` and confirm HTTP `200` with `"db": { "state": "connected", "isConnected": true, "mode": "external" }`.
-2. Open `https://<your-project>.vercel.app`, register an account on `/register`, create a monitor for `https://example.com`, click **Check now**, and verify `Up` status, Recharts latency graph, and **Export CSV**.
-3. Open `https://<your-project>.vercel.app/status/<your-userId>` in an incognito window to verify the read-only public status page.
+- **Live URL:** https://pulse-board-telemetry.vercel.app/
+
+1. Visit `https://pulse-board-telemetry.vercel.app/api/health` and confirm HTTP `200` with `"db": { "state": "connected", "isConnected": true, "mode": "external" }`.
+2. Open `https://pulse-board-telemetry.vercel.app/`, register an account on `/register`, create a monitor for `https://example.com`, click **Check now**, and verify `Up` status, Recharts latency graph, and **Export CSV**.
+3. Open `https://pulse-board-telemetry.vercel.app/status/<your-userId>` in an incognito window to verify the read-only public status page.
 4. Confirm creating a monitor targeting `http://169.254.169.254/latest/meta-data/` fails with `400 SSRF_BLOCKED`.
+
+> **Troubleshooting `503 DATABASE_UNAVAILABLE`:** If `/api/health` returns `503`, open **MongoDB Atlas -> Security -> Network Access**, click **Add IP Address**, choose **Allow Access from Anywhere (`0.0.0.0/0`)**, wait ~30 seconds for status **Active**, and then retry. Vercel Serverless Functions use dynamic cloud IP addresses, so Atlas blocks connections if only your local PC IP is whitelisted.

@@ -43,6 +43,7 @@ module.exports = async function vercelApiHandler(req, res) {
     return app(req, res);
   } catch (err) {
     const isConfigError = /Invalid server environment configuration/i.test(err?.message || '');
+    const safeReason = err?.name || 'ConnectionError';
     return res.status(isConfigError ? 500 : 503).json({
       success: false,
       error: {
@@ -50,6 +51,7 @@ module.exports = async function vercelApiHandler(req, res) {
         message: isConfigError
           ? 'Server environment variables (MONGODB_URI, JWT_SECRET) are not configured.'
           : 'Unable to connect to MongoDB. Verify MONGODB_URI and network access rules.',
+        ...(isConfigError ? {} : { details: [{ reason: safeReason }] }),
       },
     });
   }

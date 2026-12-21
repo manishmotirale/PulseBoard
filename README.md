@@ -7,10 +7,11 @@
 [![CI](https://github.com/manishmotirale/frigga-project/actions/workflows/ci.yml/badge.svg)](https://github.com/manishmotirale/frigga-project/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-indigo.svg)](./LICENSE)
 [![Node.js >=20](https://img.shields.io/badge/node-%3E%3D20-339933.svg)](https://nodejs.org/)
-[![Deploy Ready: Vercel](https://img.shields.io/badge/Vercel-Ready-000000.svg?logo=vercel)](./docs/DEPLOYMENT.md)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-pulse--board--telemetry.vercel.app-000000.svg?logo=vercel)](https://pulse-board-telemetry.vercel.app/)
 
 A full-stack **MERN** (**MongoDB, Express.js, React.js, Node.js**) uptime monitoring and automated incident-tracking web application built for the **Frigga Cloud — Software Developer Intern** technical assessment.
 
+- **Live Deployed App (Vercel):** https://pulse-board-telemetry.vercel.app/
 - **Public GitHub Repository:** https://github.com/manishmotirale/frigga-project
 - **AI Pair-Programming Tool Used:** [Code0 VS Code Extension (`frigga.code0`)](https://marketplace.visualstudio.com/items?itemName=frigga.code0)
 

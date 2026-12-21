@@ -99,7 +99,10 @@ async function connectDb(uri = env.mongodbUri) {
   }
 
   await mongoose.connect(targetUri, {
-    serverSelectionTimeoutMS: 5000,
+    serverSelectionTimeoutMS: env.isProduction ? 10000 : 5000,
+    connectTimeoutMS: 10000,
+    socketTimeoutMS: 45000,
+    family: 4,
   });
 
   registerConnectionListeners();
