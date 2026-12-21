@@ -1,12 +1,13 @@
 {
-  "version": 2,
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
   "installCommand": "npm install --include=dev",
-  "buildCommand": "npm run build",
+  "buildCommand": "npm run vercel-build",
   "outputDirectory": "client/dist",
   "functions": {
     "api/index.js": {
       "maxDuration": 30,
-      "excludeFiles": "{client/**,e2e/**,docs/**,.data/**,node_modules/mongodb-memory-server/**,node_modules/@playwright/**,node_modules/playwright-core/**}"
+      "excludeFiles": "{client/**,e2e/**,docs/**,.data/**,server/tests/**,node_modules/mongodb-memory-server/**,node_modules/@playwright/**,node_modules/playwright-core/**}"
     }
   },
   "rewrites": [

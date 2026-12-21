@@ -1,85 +1,59 @@
 # MERN Cloud Deployment Guide (Vercel + MongoDB Atlas)
 
-PulseBoard is a pure **MERN stack** (**MongoDB, Express.js, React.js, Node.js**) application pre-configured for zero-friction deployment on **Vercel** with **MongoDB Atlas**.
-
-You can deploy it in **two clean ways**:
-
-1. **Option A (Recommended) — Full-Stack Vercel Deployment:** Import the repository root on **Vercel** (`vercel.json` builds the React SPA in `client/dist` and deploys the Node/Express REST API as a Vercel Serverless Function at `api/index.js`, backed by **MongoDB Atlas**).
-2. **Option B — Split Vercel + Stateful Node Server:** Host the React SPA on **Vercel** (`client/vercel.json`) and run the stateful Node/Express process (`npm start`) on a persistent Node host (e.g. Render or Railway) when you want continuous 1-minute `node-cron` background ticks in addition to on-demand checks.
+PulseBoard is a pure **MERN stack** (**MongoDB, Express.js, React.js, Node.js**) application configured for full-stack deployment on **Vercel** with **MongoDB Atlas**.
 
 ---
 
-## Security Checklist Before Public Deployment
+## Pre-Deployment Security Checklist
 
-- [ ] Provision a **MongoDB Atlas** database user with a strong password
-- [ ] Generate a strong random `JWT_SECRET` (32+ hex characters):
-  ```bash
-  node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-  ```
-- [ ] **Set `ALLOW_PRIVATE_TARGETS=false`** so users cannot probe cloud metadata (`169.254.169.254`) or private internal networks (SSRF protection)
-- [ ] Never commit `.env` files to Git
+- [ ] Provision a **MongoDB Atlas** M0 cluster and database user with a strong password
+- [ ] Add `0.0.0.0/0` under Atlas **Network Access** so Vercel Serverless dynamic egress IPs can connect
+- [ ] Use a 32+ byte (64-hex-character) cryptographic `JWT_SECRET`
+- [ ] **Set `ALLOW_PRIVATE_TARGETS=false`** so SSRF protection blocks private IPs, localhost, and cloud metadata (`169.254.169.254`)
+- [ ] Never commit `.env` credential files to Git (`*.env` is gitignored)
 
 ---
 
-## Option A (Recommended): Full-Stack MERN Deployment on Vercel
+## Deploy Full-Stack MERN on Vercel (Recommended)
 
-### 1. Database — MongoDB Atlas (M0 Free Tier)
+### 1. Push Repository to GitHub
 
-1. Create a free M0 cluster on [MongoDB Atlas](https://www.mongodb.com/atlas) and create a database user under **Database Access**.
-2. Under **Network Access**, add `0.0.0.0/0` (required because Vercel Serverless Functions connect from dynamic cloud egress IPs; security is enforced by TLS + your Atlas user credentials).
-3. Copy your connection string:
-   ```text
-   mongodb+srv://<db-user>:<db-password>@cluster0.mongodb.net/pulseboard?retryWrites=true&w=majority
-   ```
+```bash
+git push origin main
+```
 
-### 2. Import Repository in Vercel
+### 2. Import Project in Vercel
 
-1. Push the repository to GitHub (`https://github.com/manishmotirale/frigga-project`).
-2. In the [Vercel Dashboard](https://vercel.com/new), click **Add New... -> Project** and import the repository.
-3. Leave **Root Directory** at the repository root (`.`). Vercel automatically reads [`vercel.json`](../vercel.json):
+1. Open [Vercel New Project](https://vercel.com/new) and import `https://github.com/manishmotirale/frigga-project`.
+2. Keep **Root Directory** at `.` (default). Vercel automatically applies [`vercel.json`](../vercel.json):
    - **Install Command:** `npm install --include=dev`
-   - **Build Command:** `npm run build` (compiles the Vite React SPA into `client/dist`, defaulting `VITE_API_BASE_URL` to same-origin `/api`)
+   - **Build Command:** `npm run vercel-build` (builds the Vite React SPA into `client/dist`, defaulting `VITE_API_BASE_URL` to same-origin `/api`)
    - **Output Directory:** `client/dist`
-   - **Serverless API Rewrite:** `/api/*` -> [`api/index.js`](../api/index.js) (caches the Mongoose connection and index sync across warm invocations and automatically permits same-origin `*.vercel.app` requests)
-   - **SPA Deep-Link Rewrite:** `/monitors/:id`, `/incidents/:id`, `/status/:userId`, etc. -> `/index.html`
+   - **Serverless API Entry:** `/api/*` -> [`api/index.js`](../api/index.js) (reuses cached Mongoose connections across warm invocations and permits same-origin `*.vercel.app` requests automatically)
+   - **SPA Deep-Link Routing:** `/monitors/:id`, `/incidents/:id`, `/status/:userId`, etc. -> `/index.html`
 
-### 3. Add Vercel Environment Variables
+### 3. Configure Vercel Environment Variables
 
-In Vercel **Project Settings -> Environment Variables**, add:
+In **Project Settings -> Environment Variables**, click **Import `.env`** and select your local gitignored `atlas-credentials.env` (or add the variables manually):
 
-| Variable                | Required | Value                                                                                               |
-| ----------------------- | -------- | --------------------------------------------------------------------------------------------------- |
-| `MONGODB_URI`           | **Yes**  | `mongodb+srv://<db-user>:<db-password>@cluster0.mongodb.net/pulseboard?retryWrites=true&w=majority` |
-| `JWT_SECRET`            | **Yes**  | 32+ random hex characters                                                                           |
-| `ALLOW_PRIVATE_TARGETS` | **Yes**  | `false`                                                                                             |
-| `FAILURE_THRESHOLD`     | Optional | `3` (default)                                                                                       |
-| `RETENTION_DAYS`        | Optional | `30` (default)                                                                                      |
-| `ALERT_WEBHOOK_URL`     | Optional | Slack or Discord incoming webhook URL                                                               |
+| Variable                | Required | Value                                                                                                       |
+| ----------------------- | -------- | ----------------------------------------------------------------------------------------------------------- |
+| `MONGODB_URI`           | **Yes**  | `mongodb+srv://<db-user>:<db-password>@cluster0.ljot6pf.mongodb.net/pulseboard?retryWrites=true&w=majority` |
+| `JWT_SECRET`            | **Yes**  | 64-character random hex secret                                                                              |
+| `ALLOW_PRIVATE_TARGETS` | **Yes**  | `false`                                                                                                     |
+| `FAILURE_THRESHOLD`     | Optional | `3` (default)                                                                                               |
+| `RETENTION_DAYS`        | Optional | `30` (default)                                                                                              |
+| `ALERT_WEBHOOK_URL`     | Optional | Slack or Discord incoming webhook URL                                                                       |
 
 Click **Deploy**.
 
-> **Note on Background Checks on Vercel Serverless:** Because Vercel Serverless Functions execute on HTTP requests rather than running an always-on background process, `node-cron` does not tick between requests on Option A. Users can execute real-time HTTP probes at any time via **"Check now"** (`POST /api/monitors/:id/check`). For continuous unattended 1-minute `node-cron` probing, use Option B below.
+> **Note on Scheduled Probing:** Because Vercel Serverless Functions execute per HTTP request rather than running an always-on background daemon, monitors execute probes on demand via **"Check now"** (`POST /api/monitors/:id/check`). If you need unattended 24/7 1-minute `node-cron` background probing, run the stateful Express server (`npm start --workspace=server`) on a persistent Node host (e.g. Render or Railway) and set `VITE_API_BASE_URL` on Vercel to that backend's `/api` URL.
 
 ---
 
-## Option B: Split Deployment (Vercel Frontend + Persistent Node Backend)
+## Post-Deploy Verification
 
-If you want continuous 1-minute `node-cron` background checks running 24/7:
-
-1. **Backend (Render / Railway + MongoDB Atlas):**
-   - **Build Command:** `npm ci --workspace=@pulseboard/server`
-   - **Start Command:** `npm start --workspace=@pulseboard/server`
-   - **Health Check Path:** `/api/health`
-   - **Environment Variables:** `NODE_ENV=production`, `MONGODB_URI=<atlas-uri>`, `JWT_SECRET=<32+-char-hex>`, `CORS_ORIGINS=https://your-frontend.vercel.app`, `ALLOW_PRIVATE_TARGETS=false`, `SCHEDULER_ENABLED=true`.
-2. **Frontend (Vercel):**
-   - Set **Root Directory** to `client` (uses [`client/vercel.json`](../client/vercel.json) for SPA deep-link routing).
-   - Set `VITE_API_BASE_URL=https://your-backend-host.example.com/api`.
-
----
-
-## Post-Deploy Verification Checklist
-
-1. Open `https://<your-project>.vercel.app/api/health` and confirm HTTP `200` with `data.db.isConnected === true`.
-2. Open `https://<your-project>.vercel.app`, create a user account on `/register`, add a monitor for `https://example.com`, click **Check now**, and verify `Up` status, Recharts latency graph, and **Export CSV**.
-3. Open `https://<your-project>.vercel.app/status/<your-userId>` in an incognito tab to confirm the read-only public status page loads without login.
-4. Confirm creating a monitor with `http://169.254.169.254/latest/meta-data/` is rejected with `400 SSRF_BLOCKED`.
+1. Visit `https://<your-project>.vercel.app/api/health` and confirm HTTP `200` with `"db": { "state": "connected", "isConnected": true, "mode": "external" }`.
+2. Open `https://<your-project>.vercel.app`, register an account on `/register`, create a monitor for `https://example.com`, click **Check now**, and verify `Up` status, Recharts latency graph, and **Export CSV**.
+3. Open `https://<your-project>.vercel.app/status/<your-userId>` in an incognito window to verify the read-only public status page.
+4. Confirm creating a monitor targeting `http://169.254.169.254/latest/meta-data/` fails with `400 SSRF_BLOCKED`.

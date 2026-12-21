@@ -86,5 +86,3 @@ _(Stack traces appear **only** when `NODE_ENV=development` on unexpected `500` e
 | `INTERNAL_ERROR`       | `500` | Unexpected server error; message is sanitized in non-dev environments.                                                    |
 | `SERVER_CONFIG_ERROR`  | `500` | Missing or invalid server environment variables (`MONGODB_URI`, `JWT_SECRET`) on serverless boot (`api/index.js`).        |
 | `DATABASE_UNAVAILABLE` | `503` | MongoDB cluster could not be reached during serverless initialization (`api/index.js`).                                   |
-
-> A runnable REST Client collection covering all 22 endpoints is available in [requests.http](../requests.http).

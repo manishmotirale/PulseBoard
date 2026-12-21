@@ -1,7 +1,4 @@
 const { defineConfig, devices } = require('@playwright/test');
-const { configurePlaywrightBrowserPath } = require('./scripts/stackHelper');
-
-configurePlaywrightBrowserPath(process.env);
 
 const explicitBaseUrl = process.env.E2E_BASE_URL;
 const baseURL = explicitBaseUrl || 'http://localhost:5173';
